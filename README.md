@@ -5,7 +5,7 @@ One approved design becomes many data-driven pages.
 Manifold is an add-on for Adobe Express. The user picks a master page, connects data (CSV upload, a published Google Sheet link, Google Sheets with sign-in, or HubSpot CRM), confirms an AI-suggested column-to-element mapping, and Manifold duplicates the master page once per record and fills its text and images. Long copy is shrunk to a minimum size, optionally shortened by AI, or flagged. Every page is checked against user-defined brand rules, listed in a review screen, exported as one zip (PNG or PDF), and refreshed on demand when the data changes. The mapping is saved with the master page, so reopening the document needs no re-linking.
 
 - Website and help: https://hafizsaab72.github.io/Manifold/
-- Support: {{SUPPORT_EMAIL}}
+- Support: support@loremind.in
 - Known limitations and how they differ from the original plan: [LIMITATIONS.md](LIMITATIONS.md)
 
 ## Architecture

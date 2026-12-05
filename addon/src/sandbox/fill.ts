@@ -6,6 +6,8 @@ import {
     charBudget,
     estimateAreaCapacity,
     FIT_TOLERANCE,
+    movableWidth,
+    placeLeft,
     scaledSize,
     searchScale
 } from "../models/fit";
@@ -161,10 +163,15 @@ export function fitText(slot: Slot, box: SavedBox, minRatio: number, el: string)
     if (box.lay === "area") {
         measure = scale => m.text.length / Math.max(1, estimateAreaCapacity({ width: box.w, height: box.h }, base * scale));
     } else if (box.lay === "autoWidth") {
+        // Point text keeps its left edge when the text changes, so it grows to the right. When the
+        // node sits directly on the artboard it can be slid back into place (see placeLeft), which
+        // gives it the full safe width before any shrinking.
+        const movable = canReposition(slot);
         const align = box.al === "c" ? "center" : box.al === "r" ? "right" : "left";
-        const limit = allowedWidth(box.w, box.aw, box.l, align);
+        const limit = movable ? movableWidth(box) : allowedWidth(box.w, box.aw, box.l, align);
         measure = scale => {
             applyScale(node, runs, scale);
+            if (movable) reposition(slot, box);
             return node.boundsLocal.width / Math.max(1, limit);
         };
     } else {
@@ -177,17 +184,41 @@ export function fitText(slot: Slot, box: SavedBox, minRatio: number, el: string)
 
     const result = searchScale(minRatio, fits);
     if (box.lay !== "area" || result.scale < 1) applyScale(node, runs, result.scale);
+    if (box.lay === "autoWidth" && canReposition(slot)) reposition(slot, box);
     if (result.scale < 1) node.addOnData.setItem(KEY_SCALE, String(result.scale));
     else node.addOnData.removeItem(KEY_SCALE);
 
     if (result.fits) return { status: result.scale < 1 ? "fitted" : "ok", scale: result.scale };
     const factor = measure(result.scale);
     if (box.lay !== "area") applyScale(node, runs, result.scale);
+    if (box.lay === "autoWidth" && canReposition(slot)) reposition(slot, box);
     return {
         status: "overflow",
         scale: result.scale,
         overflow: { el, i: slot.index, text: m.text, maxChars: charBudget(m.text.length, factor) }
     };
+}
+
+/** Only nodes placed directly on the artboard are moved: inside a group, translation is in the group's space. */
+function canReposition(slot: Slot): boolean {
+    const parent = slot.node.parent;
+    return !!parent && parent.id === slot.artboard.id;
+}
+
+/** Slides point text sideways so it keeps the designer's anchor and stays inside the margins. */
+export function reposition(slot: Slot, box: SavedBox): void {
+    const node = slot.node as TextNode;
+    let bounds: { x: number; width: number };
+    try {
+        bounds = node.boundsInNode(slot.artboard);
+    } catch {
+        return;
+    }
+    const left = placeLeft({ l: box.l, w: box.w, aw: box.aw, al: box.al }, bounds.width);
+    const dx = left - bounds.x;
+    if (Math.abs(dx) < 0.5) return;
+    const t = node.translation;
+    node.translation = { x: t.x + dx, y: t.y };
 }
 
 export function placeImage(slot: Slot, bitmap: BitmapImage): void {

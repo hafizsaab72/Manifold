@@ -55,6 +55,12 @@ function writeRecord(page: PageNode, tag: RecordTag): void {
     page.addOnData.setItem(KEY_RECORD, JSON.stringify(tag));
 }
 
+/** Short, safe description of an unexpected error for the panel. */
+function describeError(error: unknown): string {
+    const message = error instanceof Error ? error.message : String(error ?? "");
+    return message.replace(/\s+/g, " ").trim().slice(0, 120) || "unknown error";
+}
+
 function isCancel(error: unknown): boolean {
     return (error as { name?: string })?.name === constants.ErrorNames.userCancelled;
 }
@@ -271,7 +277,8 @@ async function generateRecord(input: GenerateInput): Promise<RecordResult> {
     } catch (error) {
         if (isCancel(error)) return failed("cancelled", input.pageName);
         if (!pageId) return failed(pages().length >= PAGE_LIMIT ? "page-limit" : "failed", input.pageName);
-        notes.push("Something went wrong while filling this page.");
+        console.error("[Manifold] filling a page failed", error);
+        notes.push(`Something went wrong while filling this page (${describeError(error)}).`);
         outcome = { status: "flagged", overflow: [] };
     }
     return {
@@ -300,7 +307,8 @@ async function updateRecord(input: UpdateInput): Promise<RecordResult> {
         writeRecord(page, { m: tag?.m ?? "", ...input.meta, s: outcome.status });
     } catch (error) {
         if (isCancel(error)) return failed("cancelled", input.pageName);
-        notes.push("Something went wrong while updating this page.");
+        console.error("[Manifold] updating a page failed", error);
+        notes.push(`Something went wrong while updating this page (${describeError(error)}).`);
     }
     return {
         ok: true,
@@ -318,23 +326,29 @@ async function applyShortened(pageId: string, items: { el: string; i: number; te
     if (!page) return failed("page-missing");
     const notes: string[] = [];
     const overflow: OverflowItem[] = [];
-    await onPage(page, active => {
-        const slots = fillableSlots(active);
-        for (const item of items) {
-            const slot = slotAt(slots, item.i, "text");
-            if (!slot) continue;
-            const node = slot.node as TextNode;
-            const box = loadBox(node) ?? snapshotBox(slot);
-            restoreScale(node);
-            const error = fillText(node, { el: item.el, i: item.i, text: item.text }, false);
-            if (error) {
-                notes.push(`A text box ${error}.`);
-                continue;
+    try {
+        await onPage(page, active => {
+            const slots = fillableSlots(active);
+            for (const item of items) {
+                const slot = slotAt(slots, item.i, "text");
+                if (!slot) continue;
+                const node = slot.node as TextNode;
+                const box = loadBox(node) ?? snapshotBox(slot);
+                restoreScale(node);
+                const error = fillText(node, { el: item.el, i: item.i, text: item.text }, false);
+                if (error) {
+                    notes.push(`A text box ${error}.`);
+                    continue;
+                }
+                const fit = fitText(slot, box, minRatio, item.el);
+                if (fit.overflow) overflow.push(fit.overflow);
             }
-            const fit = fitText(slot, box, minRatio, item.el);
-            if (fit.overflow) overflow.push(fit.overflow);
-        }
-    });
+        });
+    } catch (error) {
+        if (isCancel(error)) return failed("cancelled", page.name ?? "");
+        console.error("[Manifold] applyShortened failed", error);
+        notes.push(`The shorter text couldn't be applied (${describeError(error)}). Edit it on the page.`);
+    }
     const status: RecordStatus = overflow.length || notes.length ? "flagged" : "shortened";
     const tag = readRecord(page);
     if (tag) writeRecord(page, { ...tag, s: status });

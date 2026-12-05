@@ -143,6 +143,9 @@ export function GenerateScreen() {
                         minRatio: settings.minRatio,
                         aiShorten: settings.aiShorten,
                         brand: settings.brandCheck ? brand : null,
+                        // Records that already have a page (for example after an error and Retry) are
+                        // skipped, so Generate resumes instead of duplicating pages. Refresh updates them.
+                        skipKeys: new Set(existing.map(g => g.key)),
                         signal,
                         onProgress: (value, text) => {
                             setProgress(value);

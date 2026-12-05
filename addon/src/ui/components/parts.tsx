@@ -125,7 +125,7 @@ export function ManifoldConsent({ children }: { children: React.ReactNode }) {
                 "Google Sheet links, and Google or HubSpot requests if you connect them",
                 "Your saved mapping, brand rules and run records (hashes, page IDs and status, no row content)"
             ]}
-            retention="Mappings, brand rules and the last five runs per template are stored until you delete them or ask us to. Everything else is processed and not stored. AI requests go to our AI provider (Anthropic or OpenAI)."
+            retention="Mappings, brand rules and the last five runs per template are stored until you delete them or ask us to. Everything else is processed and not stored. AI requests go to our AI provider (Google Gemini, Anthropic or OpenAI, depending on how the server is set up)."
         >
             <ConsentGranted />
             {children}

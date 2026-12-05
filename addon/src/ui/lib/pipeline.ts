@@ -26,6 +26,8 @@ export interface PipelineContext {
     minRatio: number;
     aiShorten: boolean;
     brand: BrandProfile | null;
+    /** Record keys that already have a generated page (resume after an error instead of duplicating). */
+    skipKeys?: ReadonlySet<string>;
     signal: AbortSignal;
     /** 0..1 */
     onProgress: (value: number, label: string) => void;
@@ -45,6 +47,12 @@ function reasonFor(result: RecordResult): string[] {
     const reasons = [...result.notes];
     if (result.status === "fitted") reasons.unshift("Text was made smaller to fit.");
     return reasons;
+}
+
+/** Short, safe text for an unexpected error, shown in review reasons. */
+function errorDetail(error: unknown): string {
+    const message = error instanceof Error ? error.message : String(error ?? "");
+    return message.replace(/\s+/g, " ").trim().slice(0, 120) || "unknown error";
 }
 
 async function loadImages(jobs: ImageJob[], load: ReturnType<typeof createImageLoader>, signal: AbortSignal): Promise<ImageFill[]> {
@@ -127,7 +135,15 @@ async function shortenAndApply(ctx: PipelineContext, overflow: Map<string, Overf
             });
             for (const [pageId, items] of byPage) {
                 aborted(ctx.signal);
-                const result = await ctx.sandbox.applyShortened(pageId, items, ctx.minRatio);
+                let result: Awaited<ReturnType<typeof ctx.sandbox.applyShortened>>;
+                try {
+                    result = await ctx.sandbox.applyShortened(pageId, items, ctx.minRatio);
+                } catch (error) {
+                    // One page failing must not stop the whole run: flag it with the reason.
+                    console.error("[Manifold] applyShortened failed", error);
+                    mark(pageId, `The shorter text couldn't be applied (${errorDetail(error)}). Edit it on the page.`);
+                    continue;
+                }
                 const row = rows.find(r => r.pageId === pageId);
                 if (!row) continue;
                 if (result.status === "shortened") {
@@ -152,10 +168,20 @@ async function shortenAndApply(ctx: PipelineContext, overflow: Map<string, Overf
 export async function brandPass(ctx: Pick<PipelineContext, "sandbox" | "brand">, rows: ReviewRow[]): Promise<void> {
     const brand = ctx.brand;
     if (!brand || (!brand.colors.length && !brand.fonts.length && !brand.minFontSize) || !rows.length) return;
-    const reports = await ctx.sandbox.checkBrand(
-        rows.map(r => r.pageId),
-        brand
-    );
+    let reports: Awaited<ReturnType<typeof ctx.sandbox.checkBrand>>;
+    try {
+        reports = await ctx.sandbox.checkBrand(
+            rows.map(r => r.pageId),
+            brand
+        );
+    } catch (error) {
+        console.error("[Manifold] brand check failed", error);
+        for (const row of rows) {
+            const reason = `The brand check couldn't run (${errorDetail(error)}).`;
+            if (!row.reasons.includes(reason)) row.reasons.push(reason);
+        }
+        return;
+    }
     for (const report of reports) {
         const row = rows.find(r => r.pageId === report.pageId);
         if (!row) continue;
@@ -206,10 +232,11 @@ export async function generate(ctx: PipelineContext, from: number, to: number, a
         const done = index - (from - 1);
         ctx.onProgress((0.8 * done) / total, `Creating page ${done + 1} of ${total}...`);
         const row = data.rows[index];
+        const meta = recordMeta(row, index, binding, used);
+        if (ctx.skipKeys?.has(meta.k)) continue;
         const fills = buildFills(row, binding, elements);
         const images = await loadImages(fills.images, load, signal);
         aborted(signal);
-        const meta = recordMeta(row, index, binding, used);
         const result = await sandbox.generateRecord({
             masterId: ctx.masterId,
             afterPageId: last,

@@ -46,6 +46,56 @@ export function allowedWidth(
     return Math.max(masterWidth, space);
 }
 
+/** Master text box facts needed to place a resized point-text box. */
+export interface PlaceBox {
+    /** Left edge inside the artboard. */
+    l: number;
+    /** Master width. */
+    w: number;
+    /** Artboard width. */
+    aw: number;
+    /** Alignment: l | c | r. */
+    al?: string;
+}
+
+/**
+ * Horizontal room for point text that may also be moved sideways: the artboard minus a 5% margin
+ * each side, widened to include the master box if the design already sat outside the margins.
+ */
+export function safeSpan(box: PlaceBox): { lo: number; hi: number } {
+    const margin = box.aw * 0.05;
+    return { lo: Math.min(margin, box.l), hi: Math.max(box.aw - margin, box.l + box.w) };
+}
+
+/** Width available to point text that can be repositioned (see placeLeft). Never below the master width. */
+export function movableWidth(box: PlaceBox): number {
+    const { lo, hi } = safeSpan(box);
+    return Math.max(box.w, hi - lo);
+}
+
+/**
+ * Where the left edge of a point-text box of width `width` should go.
+ * Adobe Express keeps a left-aligned box's left edge when its text changes, so longer text grows to
+ * the right. Instead, keep what the designer meant:
+ * - centre-aligned text, or left-aligned text that sits centred on the artboard: keep it centred;
+ * - right-aligned text: keep the right edge;
+ * - other left-aligned text: keep the left edge;
+ * then slide it back inside the safe span if it would cross a margin.
+ */
+export function placeLeft(box: PlaceBox, width: number): number {
+    const al = box.al ?? "l";
+    const center = box.l + box.w / 2;
+    const looksCentred = Math.abs(center - box.aw / 2) <= box.aw * 0.03;
+    let left: number;
+    if (al === "c") left = center - width / 2;
+    else if (al === "r") left = box.l + box.w - width;
+    else if (looksCentred) left = box.aw / 2 - width / 2;
+    else left = box.l;
+    const { lo, hi } = safeSpan(box);
+    if (width >= hi - lo) return lo;
+    return Math.min(Math.max(left, lo), hi - width);
+}
+
 /**
  * Rough number of characters that fit an area text frame. Average glyph width is ~0.52 em and line
  * height ~1.2 em for common sans and serif faces.

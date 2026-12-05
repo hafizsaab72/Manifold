@@ -7,6 +7,7 @@ import type {
     MasterScan,
     RecordStatus
 } from "../models/DocumentSandboxApi";
+import { AppEvent } from "https://new.express.adobe.com/static/add-on-sdk/sdk.js";
 import { DEFAULT_MIN_RATIO } from "../models/fit";
 import { api, query } from "./lib/api";
 import type { DataTable } from "./lib/csv";
@@ -160,6 +161,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             return null;
         }
     }, [sandbox]);
+
+    // A brand-new document has no id until Adobe Express saves it for the first time. Pick it up
+    // when it arrives, so mappings and run records can still be saved to the server.
+    useEffect(() => {
+        const onId = (event: { documentId?: string }) => {
+            if (event?.documentId) setDocId(event.documentId);
+        };
+        sdk.app.on(AppEvent.documentIdAvailable, onId);
+        return () => sdk.app.off(AppEvent.documentIdAvailable, onId);
+    }, [sdk]);
 
     // On open: detect the saved binding (page data first, backend second) and restore settings.
     useEffect(() => {

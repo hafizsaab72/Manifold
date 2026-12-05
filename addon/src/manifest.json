@@ -1,0 +1,27 @@
+{
+    "testId": "d75e38ee-96fb-490f-8311-5dca404df467",
+    "name": "Manifold",
+    "version": "1.0.0",
+    "manifestVersion": 2,
+    "requirements": {
+        "apps": [
+            {
+                "name": "Express",
+                "apiVersion": 1,
+                "supportedDeviceClass": ["desktop"]
+            }
+        ]
+    },
+    "entryPoints": [
+        {
+            "type": "panel",
+            "id": "panel1",
+            "main": "index.html",
+            "documentSandbox": "code.js",
+            "permissions": {
+                "sandbox": ["allow-popups", "allow-popups-to-escape-sandbox", "allow-downloads"],
+                "oauth": ["accounts.google.com", "app.hubspot.com"]
+            }
+        }
+    ]
+}

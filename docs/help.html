@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Help | Manifold</title>
+  <meta name="description" content="Step-by-step help for Manifold, the Adobe Express add-on that turns one master page into many data-driven pages.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html">Manifold</a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="help.html" aria-current="page">Help</a></li>
+        <li><a href="support.html">Support</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+        <li><a href="terms.html">Terms</a></li>
+        <li><a href="refund.html">Refunds</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+<h1>Manifold help</h1>
+<p class="lead">Manifold is an add-on for Adobe Express that turns one approved design, your master page, into one page per record of your data.</p>
+
+<div class="card toc">
+  <strong>On this page</strong>
+  <ul>
+    <li><a href="#before">Before you start</a></li>
+    <li><a href="#connect">1. Connect your data</a></li>
+    <li><a href="#map">2. Map fields</a></li>
+    <li><a href="#generate">3. Generate</a></li>
+    <li><a href="#review">4. Review</a></li>
+    <li><a href="#export">Export</a></li>
+    <li><a href="#refresh">Refresh when your data changes</a></li>
+    <li><a href="#reopen">Reopening a document</a></li>
+    <li><a href="#limits">Limits</a></li>
+    <li><a href="#faq">Questions</a></li>
+    <li><a href="#troubleshooting">Troubleshooting</a></li>
+  </ul>
+</div>
+
+<h2 id="before">Before you start</h2>
+<ul>
+  <li>Design your master page in Adobe Express. Put each piece of content that changes per record in its own text box or image, for example product name, tagline, price and photo.</li>
+  <li>Prepare your data with a header row and one row per record. Image columns need public image links (https) to PNG, JPEG or WebP files.</li>
+  <li>You don't need a Manifold account. Google or HubSpot sign-in is only needed if you use those sources.</li>
+  <li>Open your master page, then open Manifold from the <strong>Add-ons</strong> panel. The panel shows the steps <strong>Connect</strong>, <strong>Map</strong>, <strong>Generate</strong> and <strong>Review</strong>. Every screen after the first has a <strong>Back</strong> button, and the <strong>Help</strong> link in the panel header opens this page.</li>
+</ul>
+
+<h2 id="connect">1. Connect your data</h2>
+<p>Under <strong>Choose your data</strong>, pick one source. A source that this server hasn't set up shows <em>Not configured on this server.</em> and can't be selected.</p>
+
+<h3>Upload CSV</h3>
+<p>Click <strong>Choose CSV file</strong> and pick a <code>.csv</code> file with a header row (up to 10 MB). UTF-8 works best. Comma, semicolon, tab and pipe separators and quoted values are all read. The file is read inside the panel and is never uploaded as a file.</p>
+<p>No data yet? Click <strong>Try sample data</strong> to load 12 outdoor-gear products (the same rows as <code>sample-data.csv</code>), with product name, tagline, price and image link columns.</p>
+
+<h3>Google Sheet link</h3>
+<p>In Google Sheets, choose <strong>File &gt; Share &gt; Publish to web</strong>, publish the sheet as CSV and copy the link. A sheet shared as "Anyone with the link" also works. Paste it into <strong>Published Google Sheet link</strong> and click <strong>Load sheet</strong>. No Google sign-in is needed.</p>
+
+<h3>Google Sheets (sign in)</h3>
+<ol>
+  <li>Click <strong>Sign in with Google</strong>. Manifold only asks for access to the spreadsheets you choose (Google Drive "drive.file" access). Allow pop-ups for Adobe Express if nothing opens.</li>
+  <li>Click <strong>Pick a spreadsheet</strong>. The Google file picker opens in a small window from the Manifold server, because it can't run inside the Adobe Express panel. Choose your spreadsheet there and the window closes.</li>
+  <li>Spreadsheets you picked before are listed under <strong>Spreadsheets Manifold can open</strong>. You can also paste a link under <strong>Or paste the spreadsheet link</strong> and click <strong>Open</strong>. That only works for spreadsheets you picked before.</li>
+  <li>Choose the <strong>Sheet tab</strong> to read.</li>
+</ol>
+<p>Click <strong>Disconnect Google</strong> at any time to remove the connection.</p>
+
+<h3>HubSpot CRM</h3>
+<ol>
+  <li>Click <strong>Sign in with HubSpot</strong>.</li>
+  <li>Under <strong>Records</strong>, choose Contacts, Companies or Deals.</li>
+  <li>Tick the properties you need (up to 30).</li>
+  <li>Set <strong>How many records</strong> (up to 500) and click <strong>Load records</strong>.</li>
+</ol>
+<p>Manifold only reads from HubSpot. It never changes your CRM. Click <strong>Disconnect HubSpot</strong> to remove the connection.</p>
+
+<p>When the data has loaded, a preview table shows the first 5 rows. Click <strong>Next: map fields</strong>.</p>
+
+<h2 id="map">2. Map fields</h2>
+<p>The first time Manifold needs to send anything to its server, a <strong>Before you start</strong> card lists exactly what is sent and why. Choose <strong>Allow and continue</strong> to go on, or <strong>Not now</strong> to stop. Nothing is sent before you agree. See the <a href="privacy.html">privacy policy</a>.</p>
+<ol>
+  <li><strong>Master page.</strong> The card shows <em>Master page: page N</em> and its name. If that isn't the right page, open the right one in Adobe Express and click <strong>Use the current page instead</strong>.</li>
+  <li><strong>Suggested mapping.</strong> Manifold suggests a mapping straight away (<em>Suggesting a mapping...</em>, with Cancel). Click <strong>Suggest again</strong> to ask for a new suggestion. The suggestion comes from generative AI. If AI isn't available, Manifold matches column names and <code>{{token}}</code> placeholders instead.</li>
+  <li><strong>Check each element.</strong> Each text box and image is listed (Text 1, Text 2, Image 1 and so on) with a column picker. Choose a column, or leave it on <strong>Same on every page</strong> if it shouldn't change. For text that contains placeholders such as <code>{{name}}</code> and <code>{{city}}</code>, choose <strong>Fill {{name}}, {{city}} from matching columns</strong> to replace each placeholder with its column.</li>
+  <li><strong>Pages.</strong> Under <strong>Name each page from</strong>, choose the column used to name the generated pages (or Record number). Under <strong>Match records on Refresh by</strong>, choose a column with a unique value per row, such as an ID or name. Row number works if the order of your rows never changes.</li>
+  <li>Click <strong>Save mapping</strong>. The mapping is saved with the master page in your document and on the Manifold server, so you don't re-link anything next time.</li>
+</ol>
+
+<h2 id="generate">3. Generate</h2>
+<p>The Generate screen shows your mapping and how many pages still fit, for example <em>This document has 1 of 99 pages, so 98 more fit.</em></p>
+<ul>
+  <li><strong>Records:</strong> choose <strong>From</strong> and <strong>To</strong> to generate all records or a range.</li>
+  <li><strong>Copy fitting:</strong> <strong>Smallest font size (% of the original)</strong> sets how far long text may shrink (default 70). Tick <strong>If text still doesn't fit, ask AI for a shorter version. Otherwise the page is flagged.</strong> to let AI shorten text that still doesn't fit.</li>
+  <li><strong>Brand rules (optional):</strong> tick <strong>Check generated pages against these rules</strong>, then add <strong>Allowed colours (hex)</strong>, <strong>Allowed fonts (PostScript names)</strong> and an optional <strong>Minimum font size (pt, optional)</strong>, and click <strong>Save brand rules</strong>. Adobe Express brand kits can't be read by add-ons, so you enter the rules here once. They are saved for your account and used for every template.</li>
+</ul>
+<p>Click the button at the bottom, for example <strong>Generate records 1&ndash;12</strong>. Manifold duplicates your master page once per record and fills in the text and images. Progress shows as <em>Creating page 3 of 12...</em>. You can click Cancel at any time; pages already created stay in your document.</p>
+<p>When text is too long for its box, Manifold:</p>
+<ol>
+  <li>shrinks the font size, down to the smallest size you set;</li>
+  <li>if it still doesn't fit and AI shortening is on, asks AI for a shorter version that keeps the meaning, and puts it on the page;</li>
+  <li>if it still doesn't fit, leaves the text and flags the page so you can edit it.</li>
+</ol>
+
+<h2 id="review">4. Review</h2>
+<p>The Review screen opens when generation finishes. Tiles at the top count the pages by status. Click a tile to show only those pages, and click it again to show all.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>OK</td><td>Everything fit as it was.</td></tr>
+    <tr><td>Fitted</td><td>Text was made smaller to fit.</td></tr>
+    <tr><td>Shortened</td><td>AI shortened the text to fit. The new text is shown in the list so you can check it.</td></tr>
+    <tr><td>Flagged</td><td>Something needs your attention: text is still too long, an image didn't load, or a brand rule isn't met.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Each row reads <em>Page N &middot; name</em> with its status and the reasons, for example <em>Text was made smaller to fit.</em> or <em>Brand: Text "..." uses #E0457B</em>. Click a row to go to that page. If Adobe Express doesn't move to it, the panel tells you which page to open from the Pages panel.</p>
+<p>When text colours break your brand rules, <strong>Fix text colours to nearest brand colour</strong> changes them to the closest allowed colour.</p>
+
+<h2 id="export">Export</h2>
+<p>In the <strong>Export</strong> section on the Review screen, choose PNG or PDF and click <strong>Export all</strong>. Manifold downloads one zip file: with PNG, one image per page; with PDF, one PDF for every 20 pages. Pages are rendered by Adobe Express and zipped in the panel. You can also use the normal Adobe Express download and share options.</p>
+
+<h2 id="refresh">Refresh when your data changes</h2>
+<p>Open the document, open Manifold and go to the <strong>Refresh</strong> section on the Review screen.</p>
+<ul>
+  <li>For a Google Sheet link, Google Sheets or HubSpot, click <strong>Refresh</strong>. Manifold reads the data again.</li>
+  <li>For a CSV, click <strong>Refresh from CSV</strong> and choose the updated file.</li>
+  <li>If you used the built-in sample, <strong>Refresh with updated sample</strong> loads a copy with two prices and one tagline changed.</li>
+</ul>
+<p>Manifold matches records using the column you chose under <strong>Match records on Refresh by</strong>, updates only the pages whose data changed, and reports the result, for example <em>Refresh done: 3 updated, 9 unchanged.</em> Manifold never deletes pages. To remove pages, delete them in Adobe Express.</p>
+
+<h2 id="reopen">Reopening a document</h2>
+<p>Your mapping is saved on the master page in the document. When you open Manifold again, the first screen shows a card such as <em>Bound to sample-data.csv &middot; 4 fields</em>. Reload the data with <strong>Upload the CSV again</strong> (for a CSV) or <strong>Reload data</strong> (for other sources), then click <strong>Use saved mapping</strong> to go straight to Generate, or <strong>Review the mapping</strong> to change it. <strong>Review pages</strong> opens the Review screen when pages already exist.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+  <li><strong>99 pages per document.</strong> An Adobe Express document holds up to 99 pages, including your master page, so up to 98 records fit. For more records, Manifold tells you which records to generate now. To continue, duplicate the master page into a new document, open Manifold there and generate the next records.</li>
+  <li><strong>Refresh is on demand.</strong> Add-ons only run while the document is open, so there is no scheduled background refresh.</li>
+  <li><strong>Supported elements.</strong> Manifold fills text boxes and images. Shapes, groups and other elements are copied from the master page unchanged. Curved or auto-fit text is filled but not resized.</li>
+  <li><strong>Images</strong> must be public https links to PNG, JPEG or WebP files of up to 8 MB. Private or login-protected links can't be loaded. Use only images you have the rights to use.</li>
+  <li><strong>Brand checks</strong> cover solid colours and text fonts and sizes. Gradients, image fills and logos are not checked.</li>
+  <li><strong>HubSpot</strong> loads up to 500 records and 30 properties at a time.</li>
+  <li><strong>Desktop only.</strong> Manifold runs in Adobe Express in a desktop browser.</li>
+  <li><strong>AI suggestions and shortened text may be inaccurate.</strong> Always review before you publish.</li>
+</ul>
+
+<h2 id="faq">Questions</h2>
+<h3>Why am I asked for permission before anything is sent?</h3>
+<p>Mapping suggestions, text shortening, image loading, Google and HubSpot data and your saved setup all go through the Manifold server. The <strong>Before you start</strong> card lists what is sent, and nothing is sent until you choose <strong>Allow and continue</strong>. A CSV file you upload stays in the panel. Details are in the <a href="privacy.html">privacy policy</a>.</p>
+<h3>Is AI-generated content accurate?</h3>
+<p>Not always. Manifold uses generative AI (Anthropic or OpenAI models) only to suggest the mapping and to shorten text that doesn't fit. AI-generated text may be inaccurate, so check the mapping before you save it and read every page marked Shortened before you publish.</p>
+<h3>Is there a daily limit?</h3>
+<p>Yes. AI mapping suggestions and AI shortening count towards a daily limit per user, which resets at 00:00 UTC. When the limit is reached, Manifold matches columns by name instead, and text that doesn't fit is flagged instead of shortened.</p>
+<h3>Does Manifold change or delete my pages?</h3>
+<p>Manifold adds new pages and, on Refresh, updates the pages it created. It never deletes pages and never changes your master page. Generating is not a single undo step, so remove unwanted pages in Adobe Express.</p>
+<h3>The panel says I'm offline</h3>
+<p>Check your internet connection. Manifold picks up again automatically when the connection is back.</p>
+
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Problem</th><th>What to try</th></tr></thead>
+  <tbody>
+    <tr><td>CSV shows strange characters</td><td>Save the file as CSV UTF-8 and upload it again.</td></tr>
+    <tr><td>Google Sheet link is rejected</td><td>Use File &gt; Share &gt; Publish to web and choose CSV, or share the sheet as "Anyone with the link".</td></tr>
+    <tr><td>A pasted spreadsheet link won't open after Google sign-in</td><td>Manifold can only open spreadsheets you picked. Click <strong>Pick a spreadsheet</strong> and choose it there, or use a published link.</td></tr>
+    <tr><td>Sign-in or picker window doesn't open, or closes without connecting</td><td>Allow pop-ups for Adobe Express and try again.</td></tr>
+    <tr><td>Google Sheets or HubSpot can't be selected</td><td>It shows <em>Not configured on this server.</em> Use a CSV or a published Google Sheet link instead.</td></tr>
+    <tr><td>An image didn't load</td><td>Open the image link in a new browser tab. If it doesn't open there, Manifold can't load it either. Use a public https link to a PNG, JPEG or WebP file under 8 MB.</td></tr>
+    <tr><td>The wrong page is used as the master</td><td>Open your master page in Adobe Express and click <strong>Use the current page instead</strong> on the Map screen.</td></tr>
+    <tr><td>Mapping is missing after reopening</td><td>Make sure you clicked <strong>Save mapping</strong> and that the master page and its elements weren't deleted or replaced.</td></tr>
+    <tr><td>The document is full</td><td>You reached 99 pages. Export this batch, duplicate the master page into a new document and continue there.</td></tr>
+    <tr><td>Text still overflows</td><td>Lower the smallest font size, turn on AI shortening, or edit the text on the page.</td></tr>
+    <tr><td>Clicking a review row doesn't move to the page</td><td>Open the page number shown in the panel from the Pages panel in Adobe Express.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Still need help?</h2>
+<p>See the <a href="support.html">support page</a> or email <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a>.</p>
+  </main>
+  <footer class="site">
+    <div class="wrap">
+      <p>&copy; Mohammed Hafiz. Manifold is an add-on for Adobe Express. Adobe and Adobe Express are trademarks of Adobe.</p>
+      <ul>
+        <li><a href="help.html">Help</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+        <li><a href="terms.html">Terms</a></li>
+        <li><a href="refund.html">Refunds</a></li>
+        <li><a href="support.html">Support</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

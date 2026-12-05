@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy | Manifold</title>
+  <meta name="description" content="What the Manifold add-on for Adobe Express sends, where it goes and what is stored.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="index.html">Manifold</a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="help.html">Help</a></li>
+        <li><a href="support.html">Support</a></li>
+        <li><a href="privacy.html" aria-current="page">Privacy</a></li>
+        <li><a href="terms.html">Terms</a></li>
+        <li><a href="refund.html">Refunds</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+<h1>Manifold privacy policy</h1>
+<p class="meta">Last updated: 2026-12-05</p>
+<p>This policy explains what data the Manifold add-on for Adobe Express ("Manifold", "we") uses, why, where it goes and how long it is kept. Manifold is published by Mohammed Hafiz.</p>
+
+<h2>The short version</h2>
+<ul>
+  <li>Nothing from your data or your pages is sent to the Manifold server until you choose <strong>Allow and continue</strong> in the panel. Before that, the panel only asks the server, using your anonymous user ID and the document ID, for your saved setup and which connections are available.</li>
+  <li>A CSV file you upload is read inside the panel and is never uploaded as a file.</li>
+  <li>Data rows, images and page content are processed in memory and not stored. We store only your saved mapping, your brand rules, short run records, Google or HubSpot connection tokens, and a daily usage count.</li>
+  <li>We do not sell your data, use it for advertising, or use it to train AI models.</li>
+</ul>
+
+<h2>Before anything is sent</h2>
+<p>The first time Manifold needs its server, the panel shows a <strong>Before you start</strong> card. It lists what will be sent: column names, up to five sample values per column and the text on your master page (for AI mapping suggestions); text that doesn't fit its box, when it needs shortening by AI; image links from your data, so images can be loaded into Adobe Express; Google Sheet links, and Google or HubSpot requests if you connect them; and your saved mapping, brand rules and run records. You can choose <strong>Not now</strong>, and nothing is sent. Your choice is remembered in the add-on's storage in your browser.</p>
+
+<h2>What stays in the panel and your document</h2>
+<ul>
+  <li><strong>CSV files.</strong> Parsed in the panel. Only the items in the next section leave it.</li>
+  <li><strong>Exports.</strong> Pages are rendered by Adobe Express and zipped in the panel. Nothing is sent to the Manifold server for export.</li>
+  <li><strong>Your mapping in the document.</strong> A copy of the mapping (the same contents as the saved mapping below, no row data) is saved on the master page inside your Adobe Express document, so it travels with the document.</li>
+  <li><strong>Browser storage.</strong> The add-on's local storage keeps only your consent choice and your copy-fitting settings. If Adobe Express can't provide a user ID, it also keeps a random ID for this installation, used in place of the user ID described below.</li>
+</ul>
+
+<h2>What is sent to the Manifold server</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Data</th><th>When and why</th><th>Kept?</th></tr></thead>
+  <tbody>
+    <tr><td>Column names, up to five sample values per column, element labels and the first 300 characters of each element's text on the master page</td><td>When Manifold suggests a mapping. Forwarded to the AI provider.</td><td>No</td></tr>
+    <tr><td>Text values that don't fit their box, and the target length</td><td>Only when AI shortening is on and text still doesn't fit after shrinking. Forwarded to the AI provider.</td><td>No</td></tr>
+    <tr><td>Image links from your data</td><td>The server fetches each image (PNG, JPEG or WebP, up to 8 MB) and passes it straight back to the panel so it can load in Adobe Express.</td><td>No</td></tr>
+    <tr><td>Published Google Sheet links</td><td>The server fetches the sheet as CSV (only from docs.google.com or googleusercontent.com, up to 5 MB) and returns it to the panel.</td><td>No</td></tr>
+    <tr><td>Google Sheets requests (only if you connect Google)</td><td>The server exchanges your sign-in for access tokens, reads the spreadsheet you picked through the Google Drive and Sheets APIs, and returns the rows to the panel.</td><td>Rows: no. Tokens: yes, see below.</td></tr>
+    <tr><td>HubSpot requests (only if you connect HubSpot)</td><td>The server exchanges your sign-in for access tokens, reads the contacts, companies or deals and properties you choose through the HubSpot API (read only), and returns them to the panel.</td><td>Rows: no. Tokens: yes, see below.</td></tr>
+    <tr><td>Saved mapping, brand rules and run records</td><td>When you save a mapping or brand rules, and after each generate or refresh, so Refresh can update only changed pages.</td><td>Yes, see below.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Every request carries the user ID that Adobe Express gives the add-on: an anonymous one-way hash, not your name, email address or Adobe password. It is used to keep your stored items separate from other users' and to apply the daily limit.</p>
+
+<h2>What goes to the AI provider</h2>
+<p>Manifold uses one AI provider per deployment, Anthropic or OpenAI, called from the Manifold server (never from your browser). Only two kinds of request are sent:</p>
+<ul>
+  <li><strong>Mapping suggestion:</strong> column names, up to five sample values per column, element labels and the first 300 characters of each element's text.</li>
+  <li><strong>Shortening:</strong> the text values that don't fit and their target length.</li>
+</ul>
+<p>Requests and responses pass safety checks: a keyword blocklist on the server, the OpenAI moderation service when an OpenAI key is configured, and, if switched on, an extra AI safety check of the input by the same provider. If a configured safety check can't run, the request is refused rather than sent without it; mapping then falls back to matching names, which needs no AI. Manifold does not generate images.</p>
+
+<h2>What we store</h2>
+<p>All stored items are keyed by the anonymous Adobe user ID described above.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Item</th><th>What it contains</th><th>How long</th></tr></thead>
+  <tbody>
+    <tr><td>Saved mapping (binding)</td><td>For each document and master page ID: the data source type and name (for example the CSV file name or the spreadsheet title and tab), a reference to reload it (the published sheet link, the Google spreadsheet ID, or the HubSpot record type and property names), column names, element IDs and options. No row data.</td><td>Until you ask us to delete it.</td></tr>
+    <tr><td>Brand rules</td><td>Allowed colours, font names and the minimum font size.</td><td>Until you replace them or ask us to delete them.</td></tr>
+    <tr><td>Run records</td><td>For each generated page: a hash that identifies the record, a hash of its values, the page ID, the status (OK, Fitted, Shortened or Flagged) and a short reason such as "Text was made smaller to fit." Also the data source name (for example the CSV file name or the spreadsheet title and tab) and the run's date. Quoted text is removed from reasons before they are sent, so they hold no record content.</td><td>Only the 5 newest runs per template are kept; older runs are deleted automatically.</td></tr>
+    <tr><td>Google or HubSpot connection</td><td>Access and refresh tokens, encrypted on the server. For HubSpot, also your HubSpot account domain.</td><td>Until you click Disconnect Google or Disconnect HubSpot, or ask us to delete your data.</td></tr>
+    <tr><td>Google file picker sessions</td><td>A session ID, the ID and name of the spreadsheet you picked.</td><td>The picker page opens once and the session can be used for 15 minutes. It is deleted as soon as the panel receives your choice; unused sessions are deleted after 24 hours.</td></tr>
+    <tr><td>Daily usage count</td><td>The number of AI requests you made today (UTC).</td><td>Only today's count is kept; earlier days are deleted the next time you use an AI feature.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>We do not store data rows, images, page renditions or the text of your pages. Data from Google, HubSpot and published sheets passes through the server and is discarded once it is returned to the panel. Server logs contain request details such as times and error codes, not your content, and are kept for up to 30 days.</p>
+
+<h2>Service providers</h2>
+<ul>
+  <li><strong>AI provider:</strong> Anthropic or OpenAI, depending on configuration. Under their API terms they may keep API inputs and outputs for a limited time (typically up to 30 days) for abuse and safety monitoring, and they do not use API data to train their models by default.</li>
+  <li><strong>Hosting</strong> for the Manifold server and its database.</li>
+  <li><strong>Google</strong> (Drive, Sheets and Picker APIs), only if you connect Google. Manifold uses the drive.file access, so it can open only the spreadsheets you pick.</li>
+  <li><strong>HubSpot</strong>, only if you connect HubSpot. Access is read only.</li>
+  <li><strong>Image hosts</strong> named in your data, which receive a request from the Manifold server when an image is loaded.</li>
+</ul>
+<p>We do not share your data with anyone else, except where the law requires it.</p>
+
+<h2>Your choices and rights</h2>
+<ul>
+  <li>Choose <strong>Not now</strong> on the consent card to send nothing. You can still prepare data in the panel.</li>
+  <li>Click <strong>Disconnect Google</strong> or <strong>Disconnect HubSpot</strong> to delete the stored tokens for that service. Manifold also asks Google or HubSpot to revoke its access.</li>
+  <li>Remove Manifold from Adobe Express at any time.</li>
+  <li>Email <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a> to ask what we hold for your account or to delete all of it. We will respond within 30 days.</li>
+</ul>
+
+<h2>Children</h2>
+<p>Manifold is not directed at children under 13 (or the minimum age in your country), and we do not knowingly collect their data.</p>
+
+<h2>Security</h2>
+<p>Data is sent over HTTPS. AI keys, Google and HubSpot client secrets and access tokens stay on the server, never in the add-on itself. Stored access tokens are encrypted. The image proxy fetches only public web addresses and refuses private and internal networks. To limit abuse, the server counts requests per user per minute in memory; these counts are not stored.</p>
+
+<h2>Changes</h2>
+<p>If we change this policy, we will update the date above. Significant changes will also be noted in the add-on's release notes.</p>
+
+<h2>Contact</h2>
+<p>Mohammed Hafiz, <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a></p>
+  </main>
+  <footer class="site">
+    <div class="wrap">
+      <p>&copy; Mohammed Hafiz. Manifold is an add-on for Adobe Express. Adobe and Adobe Express are trademarks of Adobe.</p>
+      <ul>
+        <li><a href="help.html">Help</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+        <li><a href="terms.html">Terms</a></li>
+        <li><a href="refund.html">Refunds</a></li>
+        <li><a href="support.html">Support</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

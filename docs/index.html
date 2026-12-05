@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manifold | One design, many pages, for Adobe Express</title>
+  <meta name="description" content="Manifold is an add-on for Adobe Express that turns one approved master page into a set of personalized, on-brand pages driven by your data.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Manifold for Adobe Express">
+  <meta property="og:description" content="One approved design becomes a full set of personalized, on-brand pages, driven by a CSV, a Google Sheet or HubSpot CRM.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Spectral:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    :root {
+      --ink: #15151c;
+      --body: #3a3a45;
+      --muted-2: #6e6e80;
+      --accent: #4b3fd0;
+      --accent-soft: #efedfc;
+      --bg: #ffffff;
+      --surface: #f7f7fb;
+      --border: #e7e6f0;
+      --card: #ffffff;
+      --bar: #ecebf4;
+      --img-a: #e9e7fb;
+      --img-b: #d6d1f5;
+      --shadow: rgba(43, 36, 102, 0.45);
+      --display: "Spectral", Georgia, "Times New Roman", serif;
+      --sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ink: #f3f2fa;
+        --body: #cfcfdb;
+        --muted-2: #a3a3b5;
+        --accent: #a49bf5;
+        --accent-soft: #2a2550;
+        --bg: #131318;
+        --surface: #1c1c23;
+        --border: #30303b;
+        --card: #24242d;
+        --bar: #393946;
+        --img-a: #3a3470;
+        --img-b: #4b3fd0;
+        --shadow: rgba(0, 0, 0, 0.6);
+        --text: #f3f2fa;
+        --muted: #a3a3b5;
+      }
+    }
+    body { font-family: var(--sans); font-size: 17px; line-height: 1.65; color: var(--body); background: var(--bg); }
+    .wide { max-width: 1080px; }
+    header.site { border-top: 3px solid var(--accent); }
+    .brand { letter-spacing: 0.16em; text-transform: uppercase; font-size: 14px; }
+    main.home { padding: 0; }
+    main.home p, main.home li { color: var(--body); }
+
+    .eyebrow { font-weight: 600; font-size: 12.5px; letter-spacing: 0.17em; text-transform: uppercase; color: var(--accent); margin: 0 0 16px; }
+    .hero { padding: 56px 0 52px; }
+    .hero-grid { display: grid; grid-template-columns: 1.04fr 0.96fr; gap: 54px; align-items: center; }
+    .hero-title { font-family: var(--display); font-weight: 300; font-size: clamp(3rem, 8.5vw, 5.4rem); line-height: 0.98; letter-spacing: -0.025em; color: var(--ink); margin: 0 0 18px; }
+    .hero-tag { font-family: var(--display); font-weight: 400; font-size: clamp(1.25rem, 2.4vw, 1.6rem); line-height: 1.34; color: var(--ink) !important; margin: 0 0 16px; max-width: 30ch; }
+    .hero-desc { font-size: 1.06rem; color: var(--muted-2) !important; margin: 0; max-width: 46ch; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 22px; }
+    .actions .cta { margin: 0; }
+    .link-quiet { color: var(--accent); font-weight: 600; text-decoration: none; }
+    .link-quiet:hover { text-decoration: underline; }
+
+    .stage { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 22px; box-shadow: 0 30px 70px -38px var(--shadow); }
+    .master { background: var(--card); border: 1px solid var(--border); border-radius: 13px; overflow: hidden; }
+    .m-bar { height: 10px; background: var(--accent); }
+    .m-body { padding: 15px 15px 6px; }
+    .m-img { height: 66px; border-radius: 9px; background: linear-gradient(135deg, var(--img-a), var(--img-b)); }
+    .m-line { height: 8px; border-radius: 5px; background: var(--bar); margin-top: 11px; }
+    .m-line.w1 { width: 78%; } .m-line.w2 { width: 54%; }
+    .m-foot { display: flex; justify-content: space-between; align-items: center; padding: 13px 15px; }
+    .m-tag { font-weight: 600; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-2); }
+    .m-pill { font-weight: 600; font-size: 10.5px; color: var(--accent); background: var(--accent-soft); padding: 3px 9px; border-radius: 20px; }
+    .gen { display: flex; align-items: center; gap: 12px; margin: 16px 2px; }
+    .gen::before, .gen::after { content: ""; height: 1px; background: var(--border); flex: 1; }
+    .gen span { font-weight: 700; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
+    .variants { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .vcard { background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 11px; }
+    .v-sw { height: 7px; width: 62%; border-radius: 4px; background: var(--t); }
+    .v-l1 { height: 6px; width: 100%; border-radius: 4px; background: var(--bar); margin-top: 10px; }
+    .v-l2 { height: 6px; width: 68%; border-radius: 4px; background: var(--bar); margin-top: 6px; }
+    .v-name { font-weight: 600; font-size: 10.5px; color: var(--ink); margin-top: 10px; }
+    .stage-cap { font-weight: 500; font-size: 12.5px; color: var(--muted-2) !important; text-align: center; margin: 17px 0 2px; }
+    @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+    .master { animation: pop .6s cubic-bezier(.2,.7,.3,1) both; }
+    .gen { animation: pop .5s cubic-bezier(.2,.7,.3,1) .18s both; }
+    .vcard { animation: pop .55s cubic-bezier(.2,.7,.3,1) both; }
+    .vcard:nth-child(1) { animation-delay: .24s; } .vcard:nth-child(2) { animation-delay: .31s; } .vcard:nth-child(3) { animation-delay: .38s; }
+    .vcard:nth-child(4) { animation-delay: .45s; } .vcard:nth-child(5) { animation-delay: .52s; } .vcard:nth-child(6) { animation-delay: .59s; }
+
+    .band { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .stats { display: flex; padding: 36px 0; }
+    .stat { flex: 1; padding: 2px 28px; }
+    .stat:first-child { padding-left: 0; }
+    .stat + .stat { border-left: 1px solid var(--border); }
+    .stat-num { font-family: var(--display); font-weight: 600; font-size: clamp(1.85rem, 3vw, 2.35rem); color: var(--accent) !important; line-height: 1; margin: 0 0 11px; }
+    .stat-lab { font-size: 0.95rem; line-height: 1.5; color: var(--muted-2) !important; margin: 0; max-width: 32ch; }
+
+    .quote-sec { padding: 68px 0; }
+    .pull { max-width: 760px; margin: 0 auto; text-align: center; }
+    .pull-mark { width: 42px; height: 3px; background: var(--accent); border-radius: 2px; margin: 0 auto 24px; }
+    .pull blockquote { margin: 0; font-family: var(--display); font-size: clamp(1.45rem, 3.2vw, 2rem); line-height: 1.4; color: var(--ink); }
+
+    .sec { padding: 60px 0; border-top: 1px solid var(--border); }
+    .h2 { font-family: var(--display); font-weight: 600; font-size: clamp(1.7rem, 3.4vw, 2.3rem); line-height: 1.14; letter-spacing: -0.015em; color: var(--ink); margin: 0 0 22px; max-width: 24ch; }
+    .prose { font-size: 1.05rem; line-height: 1.68; margin: 0 0 16px; max-width: 64ch; }
+    .prose strong { color: var(--ink); }
+
+    .steps { margin-top: 8px; border-top: 1px solid var(--border); }
+    .step { display: grid; grid-template-columns: 50px 1fr; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--border); }
+    .step-n { font-weight: 700; font-size: 0.95rem; color: var(--accent); letter-spacing: 0.04em; padding-top: 2px; }
+    .step-t { font-weight: 600; font-size: 1.06rem; color: var(--ink); margin-bottom: 4px; }
+    .step-d { font-size: 1rem; line-height: 1.6; }
+
+    .cardgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 6px; }
+    .cardgrid.three { grid-template-columns: repeat(3, 1fr); }
+    .home .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; margin: 0; }
+    .card-t { font-weight: 600; font-size: 1.07rem; color: var(--ink) !important; margin: 0 0 8px; }
+    .card-d { font-size: 0.99rem; line-height: 1.58; margin: 0; }
+
+    .home .table-wrap { border-radius: 13px; }
+    .cmp { min-width: 640px; font-size: 0.95rem; }
+    .cmp thead th { color: #fff; background: #15151c; }
+    .cmp thead th.mf { background: #4b3fd0; }
+    .cmp tbody td:first-child { font-weight: 600; color: var(--ink); width: 23%; }
+    .cmp td.mf { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+
+    .planned { list-style: none; padding: 0; margin: 8px 0 0; max-width: 64ch; border-top: 1px solid var(--border); }
+    .planned li { padding: 14px 0; border-bottom: 1px solid var(--border); margin: 0; }
+    .planned strong { display: block; color: var(--ink); }
+
+    .ai { background: var(--accent-soft); border: 1px solid var(--border); border-radius: 14px; padding: 20px 24px; max-width: 760px; }
+    .ai p { margin: 0; }
+    .closing { font-family: var(--display); font-size: clamp(1.35rem, 2.8vw, 1.85rem); line-height: 1.42; color: var(--ink) !important; margin: 34px 0 0; max-width: 26ch; }
+
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 36px; }
+      .hero-visual { max-width: 470px; }
+      .cardgrid.three { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 720px) {
+      .hero { padding: 40px 0 40px; }
+      .sec { padding: 46px 0; }
+      .quote-sec { padding: 50px 0; }
+      .cardgrid, .cardgrid.three { grid-template-columns: 1fr; }
+      .stats { flex-direction: column; padding: 28px 0; }
+      .stat { padding: 0; }
+      .stat + .stat { border-left: 0; border-top: 1px solid var(--border); margin-top: 22px; padding-top: 22px; }
+      .step { grid-template-columns: 38px 1fr; gap: 12px; }
+    }
+    @media (max-width: 480px) {
+      .variants { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap wide">
+      <a class="brand" href="index.html">Manifold</a>
+      <nav aria-label="Main">
+        <ul>
+        <li><a href="index.html" aria-current="page">Home</a></li>
+        <li><a href="help.html">Help</a></li>
+        <li><a href="support.html">Support</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+        <li><a href="terms.html">Terms</a></li>
+        <li><a href="refund.html">Refunds</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="home">
+
+    <section class="hero">
+      <div class="wrap wide hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">An add-on for Adobe Express</p>
+          <h1 class="hero-title">Manifold</h1>
+          <p class="hero-tag">One approved design becomes a full set of personalized, on-brand pages.</p>
+          <p class="hero-desc">Connect your data, map it to a master page once, and generate one page per record, with long copy fitted and brand rules checked. When the data changes, refresh only the pages that changed.</p>
+          <div class="actions">
+            <a class="cta" href="https://new.express.adobe.com/">Open Adobe Express</a>
+            <a class="link-quiet" href="help.html">Read the help</a>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="stage">
+            <div class="master">
+              <div class="m-bar"></div>
+              <div class="m-body">
+                <div class="m-img"></div>
+                <div class="m-line w1"></div>
+                <div class="m-line w2"></div>
+              </div>
+              <div class="m-foot"><span class="m-tag">Master page</span><span class="m-pill">Brand checked</span></div>
+            </div>
+            <div class="gen"><span>Generates</span></div>
+            <div class="variants">
+              <div class="vcard" style="--t:#4B3FD0;"><div class="v-sw"></div><div class="v-l1"></div><div class="v-l2"></div><div class="v-name">Trailhead</div></div>
+              <div class="vcard" style="--t:#2563EB;"><div class="v-sw"></div><div class="v-l1"></div><div class="v-l2"></div><div class="v-name">Summit</div></div>
+              <div class="vcard" style="--t:#0E9E86;"><div class="v-sw"></div><div class="v-l1"></div><div class="v-l2"></div><div class="v-name">Ridge</div></div>
+              <div class="vcard" style="--t:#E0902A;"><div class="v-sw"></div><div class="v-l1"></div><div class="v-l2"></div><div class="v-name">Basecamp</div></div>
+              <div class="vcard" style="--t:#D6457E;"><div class="v-sw"></div><div class="v-l1"></div><div class="v-l2"></div><div class="v-name">Canyon</div></div>
+              <div class="vcard" style="--t:#7A5AF8;"><div class="v-sw"></div><div class="v-l1"></div><div class="v-l2"></div><div class="v-name">Glacier</div></div>
+            </div>
+            <p class="stage-cap">One master page, one page for every record.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap wide">
+        <div class="stats">
+          <div class="stat">
+            <p class="stat-num">98</p>
+            <p class="stat-lab">Records per document. An Adobe Express document holds up to 99 pages, so larger data sets run in batches.</p>
+          </div>
+          <div class="stat">
+            <p class="stat-num">Once</p>
+            <p class="stat-lab">Map fields a single time. The mapping is saved with the master page, so there is no re-linking when you reopen.</p>
+          </div>
+          <div class="stat">
+            <p class="stat-num">Checked</p>
+            <p class="stat-lab">Every generated page is checked against the brand colours, fonts and minimum size you define.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="quote-sec">
+      <div class="wrap wide">
+        <div class="pull">
+          <div class="pull-mark"></div>
+          <blockquote>The design is already approved. Only the content changes. That is the whole problem, and the whole opportunity.</blockquote>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="problem">
+      <div class="wrap wide">
+        <p class="eyebrow">The problem</p>
+        <h2 class="h2">One design often needs to become many</h2>
+        <p class="prose">A sales team wants a tailored one-pager for each account. A product team wants a fresh card for every item in a catalog. A communications team wants the same announcement for each region. The layout is approved; only the content changes from one version to the next.</p>
+        <p class="prose">Without a connected tool, teams duplicate pages by hand, which is slow, error-prone and drifts off-brand, or they move the work to a separate automation platform with its own setup and pricing. Manifold keeps the work inside Adobe Express, on the design you already approved.</p>
+      </div>
+    </section>
+
+    <section class="sec" id="how">
+      <div class="wrap wide">
+        <p class="eyebrow">How it works</p>
+        <h2 class="h2">Six steps the first time, three after that</h2>
+        <p class="prose">Open your approved master page in Adobe Express and open Manifold from the Add-ons panel.</p>
+        <div class="steps">
+          <div class="step"><div class="step-n">01</div><div><div class="step-t">Connect</div><div class="step-d">Upload a CSV, paste a published Google Sheet link, sign in to Google Sheets, or sign in to HubSpot CRM and choose contacts, companies or deals. A built-in sample lets you try it with no data.</div></div></div>
+          <div class="step"><div class="step-n">02</div><div><div class="step-t">Map</div><div class="step-d">Manifold suggests which column fills which text box or image. Check each pair, keep anything that should stay the same, or fill <code>{{placeholders}}</code> in your text from matching columns.</div></div></div>
+          <div class="step"><div class="step-n">03</div><div><div class="step-t">Bind</div><div class="step-d">Save the mapping. It is stored on the master page and on the Manifold server, so the next time you open the document you go straight to generating.</div></div></div>
+          <div class="step"><div class="step-n">04</div><div><div class="step-t">Generate</div><div class="step-d">Manifold duplicates the master page once per record and fills the text and images. Long copy shrinks to your minimum size, is shortened by AI if you allow it, or is flagged.</div></div></div>
+          <div class="step"><div class="step-n">05</div><div><div class="step-t">Review</div><div class="step-d">Every page is listed as OK, Fitted, Shortened or Flagged, with the reason and any brand rule it breaks. Click a row to go to the page, or fix off-brand text colours in one click.</div></div></div>
+          <div class="step"><div class="step-n">06</div><div><div class="step-t">Deliver</div><div class="step-d">Export every page as PNG or PDF in one zip. When the data changes, open the document and refresh: only the pages whose data changed are updated.</div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="features">
+      <div class="wrap wide">
+        <p class="eyebrow">What is inside</p>
+        <h2 class="h2">Built for real production runs</h2>
+        <div class="cardgrid three">
+          <div class="card"><p class="card-t">Your data, where it lives</p><p class="card-d">CSV files are read in the panel. Google Sheets and HubSpot connect through a secure sign-in, and Manifold only opens the spreadsheets you pick.</p></div>
+          <div class="card"><p class="card-t">Suggested mapping</p><p class="card-d">AI proposes the column for each element from column names and a few sample values. If AI is unavailable, name matching takes over.</p></div>
+          <div class="card"><p class="card-t">Copy fitting</p><p class="card-d">Text that runs long shrinks down to the size you set, then can be shortened by AI while keeping the meaning. Anything that still doesn't fit is flagged.</p></div>
+          <div class="card"><p class="card-t">Brand checks</p><p class="card-d">Define allowed colours, fonts and a minimum size once. Every generated page is checked, and text colours can be snapped to the nearest brand colour.</p></div>
+          <div class="card"><p class="card-t">Export in one zip</p><p class="card-d">All generated pages download together, as one PNG per page or as PDFs, rendered by Adobe Express.</p></div>
+          <div class="card"><p class="card-t">Refresh on demand</p><p class="card-d">Records are matched by an ID column you choose, so a refresh updates only the changed pages and never deletes any.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="who">
+      <div class="wrap wide">
+        <p class="eyebrow">Who it is for</p>
+        <h2 class="h2">Teams who already design in Adobe Express</h2>
+        <div class="cardgrid">
+          <div class="card"><p class="card-t">Sales and enablement</p><p class="card-d">A tailored one-pager or leave-behind for each account, with company name, industry and owner pulled from HubSpot.</p></div>
+          <div class="card"><p class="card-t">Product marketing</p><p class="card-d">An on-brand card for every item in a catalog or price list kept in a spreadsheet, refreshed when prices change.</p></div>
+          <div class="card"><p class="card-t">Regional campaigns</p><p class="card-d">One approved announcement adapted for each city, store or market, with the brand held steady while the content changes.</p></div>
+          <div class="card"><p class="card-t">Recurring communications</p><p class="card-d">A master template that becomes a repeatable run for event badges, certificates, reports and updates, without re-linking each cycle.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="comparison">
+      <div class="wrap wide">
+        <p class="eyebrow">Comparison</p>
+        <h2 class="h2">What makes it different</h2>
+        <p class="prose">Manifold sits between copying pages by hand and adopting a separate automation platform: connected and repeatable, but inside Adobe Express and free to use.</p>
+        <div class="table-wrap">
+          <table class="cmp">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th>Duplicating pages by hand</th>
+                <th>Separate automation platforms</th>
+                <th class="mf">Manifold</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Data source</td><td>Copy and paste</td><td>Live systems, complex setup</td><td class="mf">CSV, Google Sheets, HubSpot CRM</td></tr>
+              <tr><td>Output volume</td><td>Limited by time</td><td>High</td><td class="mf">Up to 98 records per document, in batches</td></tr>
+              <tr><td>Field mapping</td><td>Every page by hand</td><td>Configured by specialists</td><td class="mf">Suggested, then saved</td></tr>
+              <tr><td>Copy that overflows</td><td>Fixed by hand</td><td>Varies</td><td class="mf">Shrunk, shortened or flagged</td></tr>
+              <tr><td>Brand rules</td><td>Checked by eye</td><td>Available</td><td class="mf">Checked on every page</td></tr>
+              <tr><td>Refresh on data change</td><td>Start again</td><td>Supported</td><td class="mf">On demand, changed pages only</td></tr>
+              <tr><td>Where it runs</td><td>Adobe Express</td><td>Separate platform</td><td class="mf">Inside Adobe Express</td></tr>
+              <tr><td>Cost</td><td>Your time</td><td>Usually paid plans</td><td class="mf">Free</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="platform">
+      <div class="wrap wide">
+        <p class="eyebrow">Under the hood</p>
+        <h2 class="h2">Built on the Adobe Express add-on platform</h2>
+        <div class="cardgrid">
+          <div class="card"><p class="card-t">Secure connections</p><p class="card-d">Google and HubSpot sign-in use the Adobe Express OAuth flow with PKCE. Tokens are encrypted on the Manifold server and deleted when you disconnect.</p></div>
+          <div class="card"><p class="card-t">Native pages</p><p class="card-d">The Document API duplicates your master page and fills it, so every result is real, editable Adobe Express content, not a flattened image.</p></div>
+          <div class="card"><p class="card-t">Saved with the template</p><p class="card-d">The mapping is stored on the master page itself and on the Manifold server, so it survives closing and reopening the document.</p></div>
+          <div class="card"><p class="card-t">Privacy first</p><p class="card-d">Nothing from your data is sent until you agree in the panel. Data rows and images pass through and are not stored. See the <a href="privacy.html">privacy policy</a>.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="planned">
+      <div class="wrap wide">
+        <p class="eyebrow">Good to know</p>
+        <h2 class="h2">What this version does not do</h2>
+        <ul class="planned">
+          <li><strong>No scheduled refresh.</strong>Add-ons run only while a document is open, so you refresh on demand.</li>
+          <li><strong>No brand-kit link.</strong>Adobe Express brand kits can't be read by add-ons, so you enter brand rules in Manifold. Logos are not checked.</li>
+          <li><strong>Planned, not yet available.</strong>Team workspaces, approvals and versioning, more CRM and catalog connectors, and direct publishing to other channels.</li>
+        </ul>
+        <p class="prose" style="margin-top:18px;">The <a href="help.html#limits">help page</a> lists every limit.</p>
+      </div>
+    </section>
+
+    <section class="sec" id="ai">
+      <div class="wrap wide">
+        <p class="eyebrow">Generative AI</p>
+        <h2 class="h2">How Manifold uses AI</h2>
+        <div class="ai">
+          <p>Manifold uses generative AI (Anthropic or OpenAI models, called from the Manifold server) for two things only: suggesting which column fills which element, and shortening text that doesn't fit. AI-generated text may be inaccurate, so review the mapping and every shortened page before you publish. Manifold does not generate images; images come from links in your own data, so use only images you have the rights to use. Your content is not used to train AI models. Details are in the <a href="privacy.html">privacy policy</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="get">
+      <div class="wrap wide">
+        <p class="eyebrow">Get started</p>
+        <h2 class="h2">Free, with no account to create</h2>
+        <ol class="prose">
+          <li>Open Adobe Express and open the design you want to use as your master page.</li>
+          <li>Select <strong>Add-ons</strong> in the left rail and search for Manifold.</li>
+          <li>Open it, choose your data (or <strong>Try sample data</strong>) and follow the steps in the panel.</li>
+        </ol>
+        <p class="closing">Adobe Express is where the design is made. Manifold is where it scales.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site">
+    <div class="wrap wide">
+      <p>&copy; Mohammed Hafiz. Manifold is an add-on for Adobe Express. Adobe and Adobe Express are trademarks of Adobe.</p>
+      <ul>
+        <li><a href="help.html">Help</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+        <li><a href="terms.html">Terms</a></li>
+        <li><a href="refund.html">Refunds</a></li>
+        <li><a href="support.html">Support</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

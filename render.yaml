@@ -24,12 +24,15 @@ services:
       - key: ENVIRONMENT
         value: production
       - key: LLM_PROVIDER
-        value: anthropic
+        value: gemini
       - key: LLM_MODEL
-        value: claude-sonnet-5-5
+        # Tried in order: the second is used when the first is busy or unavailable.
+        value: gemini-3.5-flash-lite,gemini-3.1-flash-lite
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
         sync: false
       - key: ALLOWED_ORIGINS
         # Manifold's add-on origin, assigned by Adobe Express, plus local dev.

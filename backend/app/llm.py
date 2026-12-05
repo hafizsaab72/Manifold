@@ -353,10 +353,116 @@ class OpenAIProvider:
 
 
 # ---------------------------------------------------------------------------
+# Google Gemini (generateContent REST API)
+# ---------------------------------------------------------------------------
+
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+_GEMINI_REFUSALS = {"SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY", "LANGUAGE"}
+
+
+class _TryNextModel(Exception):
+    """This model (or the moment) failed, not the request: ask the next model in the list."""
+
+
+class GeminiProvider:
+    name = "gemini"
+
+    def __init__(self, settings: Settings):
+        import httpx  # lazy import
+
+        if not settings.gemini_api_key:
+            raise RuntimeError("LLM_PROVIDER=gemini requires GEMINI_API_KEY")
+        self._httpx = httpx
+        self.models = [m.strip() for m in settings.model.split(",") if m.strip()][:4]
+        self.model = self.models[0]
+        self._key = settings.gemini_api_key.get_secret_value()
+        self._timeout = settings.llm_timeout_seconds
+
+    def _body(self, req: MockRequest, max_tokens: int, schema: dict | None) -> dict[str, Any]:
+        parts: list[dict] = [
+            {"inlineData": {"mimeType": image_media_type(img), "data": _b64(img)}} for img in req.images
+        ]
+        parts.append({"text": req.user})
+        config: dict[str, Any] = {
+            # Thinking tokens count toward the output budget, so leave headroom for them.
+            "maxOutputTokens": max_tokens + 2048,
+            "thinkingConfig": {"thinkingLevel": "low"},
+        }
+        if schema is not None:
+            config["responseMimeType"] = "application/json"
+            config["responseJsonSchema"] = schema
+        return {
+            "systemInstruction": {"parts": [{"text": req.system}]},
+            "contents": [{"role": "user", "parts": parts}],
+            "generationConfig": config,
+        }
+
+    def _call(self, model: str, body: dict, task: str) -> str:
+        httpx = self._httpx
+        try:
+            response = httpx.post(
+                f"{GEMINI_BASE_URL}/{model}:generateContent",
+                headers={"content-type": "application/json", "x-goog-api-key": self._key},
+                json=body,
+                timeout=self._timeout,
+            )
+        except httpx.HTTPError as exc:
+            logger.warning("gemini network error (%s, %s): %s", task, model, type(exc).__name__)
+            raise _TryNextModel() from exc
+        status = response.status_code
+        if status in (404, 408, 429) or status >= 500:
+            logger.warning("gemini %s (%s, %s)", status, task, model)
+            raise _TryNextModel()
+        if status >= 400:
+            # Bad key, bad request: not something another model would fix. Never log the body.
+            logger.error("gemini rejected the request with HTTP %s (%s, %s)", status, task, model)
+            raise LLMError("The AI couldn't process this request. Please try different content.")
+        data = response.json() if response.content else {}
+        if (data.get("promptFeedback") or {}).get("blockReason"):
+            raise LLMRefusal()
+        candidates = data.get("candidates") or []
+        if not candidates:
+            raise _TryNextModel()
+        candidate = candidates[0] or {}
+        finish = candidate.get("finishReason") or ""
+        if finish in _GEMINI_REFUSALS:
+            raise LLMRefusal()
+        if finish == "MAX_TOKENS":
+            logger.warning("gemini hit max tokens (%s, %s)", task, model)
+        elif finish and finish != "STOP":
+            raise _TryNextModel()
+        parts = (candidate.get("content") or {}).get("parts") or []
+        text = "".join(p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought"))
+        if not text.strip():
+            raise _TryNextModel()
+        return text
+
+    def _create(self, req: MockRequest, max_tokens: int, schema: dict | None) -> str:
+        body = self._body(req, max_tokens, schema)
+        for model in self.models:
+            try:
+                return self._call(model, body, req.task)
+            except _TryNextModel:
+                continue
+        raise LLMError()
+
+    def json(self, req: MockRequest, max_tokens: int) -> Any:
+        return _parse_json(self._create(req, max_tokens, provider_schema(req.schema or {"type": "object"})))
+
+    def text(self, req: MockRequest, max_tokens: int) -> str:
+        return self._create(req, max_tokens, None)
+
+
+# ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
 
-_PROVIDERS: dict[str, type] = {"mock": MockProvider, "anthropic": AnthropicProvider, "openai": OpenAIProvider}
+_PROVIDERS: dict[str, type] = {
+    "mock": MockProvider,
+    "anthropic": AnthropicProvider,
+    "openai": OpenAIProvider,
+    "gemini": GeminiProvider,
+}
 
 
 @lru_cache

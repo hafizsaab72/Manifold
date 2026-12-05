@@ -37,7 +37,7 @@ Panel ──HTTPS, X-User-Id, CORS──▶ Backend (backend/, FastAPI, Python 3
         ├──▶ Google Sheets / Drive APIs, Google Picker (popup page only)
         ├──▶ HubSpot CRM API (read only)
         ├──▶ image hosts and docs.google.com (fetched and passed through, never stored)
-        └──▶ AI provider: Anthropic | OpenAI | mock
+        └──▶ AI provider: Anthropic | OpenAI | Gemini | mock
 ```
 
 ## Repository layout
@@ -176,12 +176,13 @@ All of these are in `.env.example`; secrets and per-deployment values are `sync:
 | `APP_NAME` | backend | `manifold-backend` | Name in `/v1/meta`, logs and the outbound User-Agent. |
 | `ENVIRONMENT` | backend | `development` | `production` hides `/docs`. |
 | `PORT` | backend (Docker) | `8000` | Listen port. |
-| `LLM_PROVIDER` | backend | `mock` | `mock`, `anthropic` or `openai`. |
-| `LLM_MODEL` | backend | per provider | `claude-sonnet-5-5` (anthropic), `gpt-5.5` (openai). |
+| `LLM_PROVIDER` | backend | `mock` | `mock`, `anthropic`, `openai` or `gemini`. |
+| `LLM_MODEL` | backend | per provider | `claude-sonnet-5-5` (anthropic), `gpt-5.5` (openai), `gemini-3.5-flash-lite,gemini-3.1-flash-lite` (gemini; comma-separated models are tried in order). |
 | `LLM_EFFORT` | backend | empty | Optional `low`/`medium`/`high`. |
 | `LLM_TIMEOUT_SECONDS` | backend | `90` | LLM request timeout. |
 | `ANTHROPIC_API_KEY` | backend | empty | Secret. Required for `anthropic`. |
 | `OPENAI_API_KEY` | backend | empty | Secret. Required for `openai`; also enables moderation. |
+| `GEMINI_API_KEY` | backend | empty | Secret. Required for `gemini` (Google AI Studio key). |
 | `ALLOWED_ORIGINS` | backend | `https://localhost:5241,http://localhost:5250` | Comma-separated CORS origins. |
 | `MAX_UPLOAD_MB` | backend | `10` | Request body limit. |
 | `DATABASE_URL` | backend | `sqlite:///./data/app.db` | SQLite or Postgres URL. |

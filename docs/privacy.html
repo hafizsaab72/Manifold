@@ -65,7 +65,7 @@
 <p>Every request carries the user ID that Adobe Express gives the add-on: an anonymous one-way hash, not your name, email address or Adobe password. It is used to keep your stored items separate from other users' and to apply the daily limit.</p>
 
 <h2>What goes to the AI provider</h2>
-<p>Manifold uses one AI provider per deployment, Anthropic or OpenAI, called from the Manifold server (never from your browser). Only two kinds of request are sent:</p>
+<p>Manifold uses one AI provider per deployment, Anthropic, OpenAI or Google Gemini, called from the Manifold server (never from your browser). Only two kinds of request are sent:</p>
 <ul>
   <li><strong>Mapping suggestion:</strong> column names, up to five sample values per column, element labels and the first 300 characters of each element's text.</li>
   <li><strong>Shortening:</strong> the text values that don't fit and their target length.</li>
@@ -91,7 +91,7 @@
 
 <h2>Service providers</h2>
 <ul>
-  <li><strong>AI provider:</strong> Anthropic or OpenAI, depending on configuration. Under their API terms they may keep API inputs and outputs for a limited time (typically up to 30 days) for abuse and safety monitoring, and they do not use API data to train their models by default.</li>
+  <li><strong>AI provider:</strong> Anthropic, OpenAI or Google (Gemini API), depending on configuration. Under their API terms they may keep API inputs and outputs for a limited time (typically up to 30 days) for abuse and safety monitoring. Anthropic and OpenAI do not use API data to train their models by default; Google does not for paid Gemini API use, but on the Gemini API free tier Google may use inputs and outputs to improve its products.</li>
   <li><strong>Hosting</strong> for the Manifold server and its database.</li>
   <li><strong>Google</strong> (Drive, Sheets and Picker APIs), only if you connect Google. Manifold uses the drive.file access, so it can open only the spreadsheets you pick.</li>
   <li><strong>HubSpot</strong>, only if you connect HubSpot. Access is read only.</li>

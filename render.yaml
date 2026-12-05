@@ -26,7 +26,8 @@ services:
       - key: OPENAI_API_KEY
         sync: false
       - key: ALLOWED_ORIGINS
-        sync: false
+        # Manifold's add-on origin, assigned by Adobe Express, plus local dev.
+        value: https://w3n48l34k.wxp.adobe-addons.com,https://localhost:5241
       - key: DAILY_QUOTA
         sync: false
       - key: REVIEWER_UNLIMITED

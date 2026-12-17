@@ -35,7 +35,7 @@ export interface ElementInfo {
     height?: number;
     /** Why this element can't be filled, e.g. "Uses a font you don't have access to". */
     issue?: string;
-    /** Where the element sits, as fractions of its artboard (used for thumbnails). */
+    /** Where the element sits, as fractions of its artboard (used for position labels). */
     box?: RelBox;
     /** 0-based artboard the element sits on (pages with scenes have several). */
     artboard?: number;

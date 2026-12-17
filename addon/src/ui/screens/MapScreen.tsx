@@ -20,7 +20,6 @@ import {
     type Suggestion
 } from "../lib/mapping";
 import { useAddOn } from "../lib/sdk";
-import { imageThumbnails } from "../lib/thumbnails";
 import { useJob } from "../lib/useJob";
 import { AiNotice, AppShell, EmptyState, JobCancelledNote, JobProgress, StatusBanner } from "../shared";
 import { useStore } from "../state";
@@ -59,26 +58,9 @@ export function MapScreen() {
     const suggestJob = useJob<SuggestResponse>();
     const saveJob = useJob<boolean>();
     const autoSuggested = useRef(false);
-    const [thumbs, setThumbs] = useState<Record<string, string>>({});
     const [highlight, setHighlight] = useState<string | null>(null);
     const [findNote, setFindNote] = useState<string | null>(null);
     const rowRefs = useRef<Record<string, HTMLLIElement | null>>({});
-
-    // Thumbnails make each image field recognisable (IMAGE 1, IMAGE 2 alone are not enough).
-    useEffect(() => {
-        if (!scan) return;
-        let cancelled = false;
-        setThumbs({});
-        void imageThumbnails(sdk, scan.pageId, store.doc?.currentPageId === scan.pageId, scan.elements)
-            .then(result => {
-                if (!cancelled) setThumbs(result);
-            })
-            .catch(() => undefined);
-        return () => {
-            cancelled = true;
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [scan, sdk]);
 
     /** Selects the element on the canvas so the user sees exactly which one a field is. */
     const showOnPage = async (el: ElementInfo) => {
@@ -323,7 +305,6 @@ export function MapScreen() {
                                 {scan.elements.map(el => {
                                     const value = draft.fields[el.id] ?? "";
                                     const options = el.kind === "image" ? [...columns].sort((a, b) => Number(isImageColumn(b)) - Number(isImageColumn(a))) : columns;
-                                    const thumb = thumbs[el.id];
                                     return (
                                         <li
                                             key={el.id}
@@ -341,7 +322,7 @@ export function MapScreen() {
                                                         aria-label={`Show ${el.name} on the page`}
                                                         title="Show on the page"
                                                     >
-                                                        {thumb ? <img src={thumb} alt="" draggable={false} /> : <span aria-hidden="true">{el.name.replace("Image ", "")}</span>}
+                                                        <span aria-hidden="true">{el.name.replace("Image ", "")}</span>
                                                     </button>
                                                 ) : null}
                                                 <span className="mapitem__label">

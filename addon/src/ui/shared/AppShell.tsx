@@ -1,6 +1,6 @@
 import { ActionButton } from "@swc-react/action-button";
 import { Link } from "@swc-react/link";
-import React from "react";
+import React, { createContext, useContext } from "react";
 import { ADDON_NAME, HELP_URL } from "../config";
 import { OfflineBanner } from "./StatusBanner";
 
@@ -24,8 +24,12 @@ const BackIcon = () => (
     </span>
 );
 
+/** Extra controls for the header (for example Start over), provided once by the app for every screen. */
+export const ShellActionsContext = createContext<React.ReactNode>(null);
+
 /** Panel frame: header (add-on name, help link, optional Back), offline banner, scrollable content, footer. */
 export function AppShell({ title, onBack, onReconnect, footer, children }: AppShellProps) {
+    const actions = useContext(ShellActionsContext);
     return (
         <div className="shell">
             <header className="shell__header">
@@ -37,9 +41,12 @@ export function AppShell({ title, onBack, onReconnect, footer, children }: AppSh
                 ) : (
                     <span className="shell__name">{ADDON_NAME}</span>
                 )}
-                <Link href={HELP_URL} target="_blank" rel="noopener noreferrer" quiet className="shell__help">
-                    Help
-                </Link>
+                <span className="shell__actions">
+                    {actions}
+                    <Link href={HELP_URL} target="_blank" rel="noopener noreferrer" quiet className="shell__help">
+                        Help
+                    </Link>
+                </span>
             </header>
             <OfflineBanner onReconnect={onReconnect} />
             <main className="shell__content">

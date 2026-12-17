@@ -7,7 +7,7 @@
   <meta name="description" content="Manifold is an add-on for Adobe Express that turns one approved master page into a set of personalized, on-brand pages driven by your data.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Manifold for Adobe Express">
-  <meta property="og:description" content="One approved design becomes a full set of personalized, on-brand pages, driven by a CSV, a Google Sheet or HubSpot CRM.">
+  <meta property="og:description" content="One approved design becomes a full set of personalized, on-brand pages, driven by a CSV or a Google Sheet.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Spectral:wght@300;400;600&display=swap" rel="stylesheet">
@@ -262,7 +262,7 @@
         <h2 class="h2">Six steps the first time, three after that</h2>
         <p class="prose">Open your approved master page in Adobe Express and open Manifold from the Add-ons panel.</p>
         <div class="steps">
-          <div class="step"><div class="step-n">01</div><div><div class="step-t">Connect</div><div class="step-d">Upload a CSV, paste a published Google Sheet link, sign in to Google Sheets, or sign in to HubSpot CRM and choose contacts, companies or deals. A built-in sample lets you try it with no data.</div></div></div>
+          <div class="step"><div class="step-n">01</div><div><div class="step-t">Connect</div><div class="step-d">Upload a CSV or paste a published Google Sheet link. No sign-in is needed. A built-in sample lets you try it with no data.</div></div></div>
           <div class="step"><div class="step-n">02</div><div><div class="step-t">Map</div><div class="step-d">Manifold suggests which column fills which text box or image. Check each pair, keep anything that should stay the same, or fill <code>{{placeholders}}</code> in your text from matching columns.</div></div></div>
           <div class="step"><div class="step-n">03</div><div><div class="step-t">Bind</div><div class="step-d">Save the mapping. It is stored on the master page and on the Manifold server, so the next time you open the document you go straight to generating.</div></div></div>
           <div class="step"><div class="step-n">04</div><div><div class="step-t">Generate</div><div class="step-d">Manifold duplicates the master page once per record and fills the text and images. Long copy shrinks to your minimum size, is shortened by AI if you allow it, or is flagged.</div></div></div>
@@ -277,7 +277,7 @@
         <p class="eyebrow">What is inside</p>
         <h2 class="h2">Built for real production runs</h2>
         <div class="cardgrid three">
-          <div class="card"><p class="card-t">Your data, where it lives</p><p class="card-d">CSV files are read in the panel. Google Sheets and HubSpot connect through a secure sign-in, and Manifold only opens the spreadsheets you pick.</p></div>
+          <div class="card"><p class="card-t">Your data, where it lives</p><p class="card-d">CSV files are read in the panel and never uploaded as files. A published Google Sheet is read from its link, with no sign-in.</p></div>
           <div class="card"><p class="card-t">Suggested mapping</p><p class="card-d">AI proposes the column for each element from column names and a few sample values. If AI is unavailable, name matching takes over.</p></div>
           <div class="card"><p class="card-t">Copy fitting</p><p class="card-d">Text that runs long shrinks down to the size you set, then can be shortened by AI while keeping the meaning. Anything that still doesn't fit is flagged.</p></div>
           <div class="card"><p class="card-t">Brand checks</p><p class="card-d">Define allowed colours, fonts and a minimum size once. Every generated page is checked, and text colours can be snapped to the nearest brand colour.</p></div>
@@ -292,7 +292,7 @@
         <p class="eyebrow">Who it is for</p>
         <h2 class="h2">Teams who already design in Adobe Express</h2>
         <div class="cardgrid">
-          <div class="card"><p class="card-t">Sales and enablement</p><p class="card-d">A tailored one-pager or leave-behind for each account, with company name, industry and owner pulled from HubSpot.</p></div>
+          <div class="card"><p class="card-t">Sales and enablement</p><p class="card-d">A tailored one-pager or leave-behind for each account, with company name, industry and owner pulled from your account list.</p></div>
           <div class="card"><p class="card-t">Product marketing</p><p class="card-d">An on-brand card for every item in a catalog or price list kept in a spreadsheet, refreshed when prices change.</p></div>
           <div class="card"><p class="card-t">Regional campaigns</p><p class="card-d">One approved announcement adapted for each city, store or market, with the brand held steady while the content changes.</p></div>
           <div class="card"><p class="card-t">Recurring communications</p><p class="card-d">A master template that becomes a repeatable run for event badges, certificates, reports and updates, without re-linking each cycle.</p></div>
@@ -316,7 +316,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr><td>Data source</td><td>Copy and paste</td><td>Live systems, complex setup</td><td class="mf">CSV, Google Sheets, HubSpot CRM</td></tr>
+              <tr><td>Data source</td><td>Copy and paste</td><td>Live systems, complex setup</td><td class="mf">CSV, published Google Sheet</td></tr>
               <tr><td>Output volume</td><td>Limited by time</td><td>High</td><td class="mf">Up to 98 records per document, in batches</td></tr>
               <tr><td>Field mapping</td><td>Every page by hand</td><td>Configured by specialists</td><td class="mf">Suggested, then saved</td></tr>
               <tr><td>Copy that overflows</td><td>Fixed by hand</td><td>Varies</td><td class="mf">Shrunk, shortened or flagged</td></tr>
@@ -333,9 +333,9 @@
     <section class="sec" id="platform">
       <div class="wrap wide">
         <p class="eyebrow">Under the hood</p>
-        <h2 class="h2">Built on the Adobe Express add-on platform</h2>
+        <h2 class="h2">Built on the add-on platform for Adobe Express</h2>
         <div class="cardgrid">
-          <div class="card"><p class="card-t">Secure connections</p><p class="card-d">Google and HubSpot sign-in use the Adobe Express OAuth flow with PKCE. Tokens are encrypted on the Manifold server and deleted when you disconnect.</p></div>
+          <div class="card"><p class="card-t">Easy to identify</p><p class="card-d">Each image and text box in the mapping list has a preview and its position on the page. Show selects it on your page, and Find selected goes the other way.</p></div>
           <div class="card"><p class="card-t">Native pages</p><p class="card-d">The Document API duplicates your master page and fills it, so every result is real, editable Adobe Express content, not a flattened image.</p></div>
           <div class="card"><p class="card-t">Saved with the template</p><p class="card-d">The mapping is stored on the master page itself and on the Manifold server, so it survives closing and reopening the document.</p></div>
           <div class="card"><p class="card-t">Privacy first</p><p class="card-d">Nothing from your data is sent until you agree in the panel. Data rows and images pass through and are not stored. See the <a href="privacy.html">privacy policy</a>.</p></div>
@@ -350,7 +350,7 @@
         <ul class="planned">
           <li><strong>No scheduled refresh.</strong>Add-ons run only while a document is open, so you refresh on demand.</li>
           <li><strong>No brand-kit link.</strong>Adobe Express brand kits can't be read by add-ons, so you enter brand rules in Manifold. Logos are not checked.</li>
-          <li><strong>Planned, not yet available.</strong>Team workspaces, approvals and versioning, more CRM and catalog connectors, and direct publishing to other channels.</li>
+          <li><strong>Planned, not yet available.</strong>Team workspaces, approvals and versioning, signed-in Google Sheets, CRM and catalog connectors, and direct publishing to other channels.</li>
         </ul>
         <p class="prose" style="margin-top:18px;">The <a href="help.html#limits">help page</a> lists every limit.</p>
       </div>

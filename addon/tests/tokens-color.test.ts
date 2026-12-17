@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { colorDistance, fontAllowed, hexToRgb, inPalette, nearestColor, normalizeHex, rgbToHex } from "../src/models/color";
 import { findTokens, renderTemplate, tokenEdits, tokenNames } from "../src/models/tokens";
 import { chunk, safeFileName } from "../src/ui/lib/files";
-import { base64Url, challengeFor, randomVerifier, spreadsheetIdFrom } from "../src/ui/lib/connectors";
 
 describe("tokens", () => {
     it("finds tokens with spaces and renders them", () => {
@@ -38,22 +37,10 @@ describe("colours and fonts", () => {
     });
 });
 
-describe("files and PKCE", () => {
+describe("files", () => {
     it("makes safe file names and chunks", () => {
         expect(safeFileName("Trailhead Daypack 22L / blue")).toBe("Trailhead_Daypack_22L_blue");
         expect(safeFileName("///")).toBe("page");
         expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
-    });
-    it("creates RFC 7636 verifiers and S256 challenges", async () => {
-        const v = randomVerifier();
-        expect(v).toMatch(/^[A-Za-z0-9._~-]{64}$/);
-        // RFC 7636 appendix B test vector
-        expect(await challengeFor("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")).toBe("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
-        expect(base64Url(new Uint8Array([251, 255]))).toBe("-_8");
-    });
-    it("extracts spreadsheet ids", () => {
-        expect(spreadsheetIdFrom("https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/edit#gid=0")).toBe("1AbCdEfGhIjKlMnOpQrStUvWxYz012345");
-        expect(spreadsheetIdFrom("https://docs.google.com/spreadsheets/d/e/2PACX-1vabcdefghijklmnopqrstuv/pubhtml")).toBeNull();
-        expect(spreadsheetIdFrom("short")).toBeNull();
     });
 });

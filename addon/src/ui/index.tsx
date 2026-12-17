@@ -4,8 +4,12 @@ import { createRoot } from "react-dom/client";
 import type { DocumentSandboxApi } from "../models/DocumentSandboxApi";
 import App from "./components/App";
 import { setUserIdProvider } from "./lib/api";
+import { installCopyGuards } from "./lib/guards";
 import { getUserId } from "./lib/identity";
 import { AddOnProvider } from "./lib/sdk";
+
+// Panel text must never be copied or dragged onto the canvas (Adobe review requirement).
+installCopyGuards();
 
 addOnUISdk.ready.then(async () => {
     const { runtime } = addOnUISdk.instance;

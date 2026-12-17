@@ -1,12 +1,13 @@
 import addOnSandboxSdk from "add-on-sdk-document-sandbox";
 import { constants, editor, viewport } from "express-document-sdk";
-import type { ActivePageNode, BitmapImage, PageNode, TextNode } from "express-document-sdk";
+import type { ActivePageNode, BaseNode, BitmapImage, PageNode, TextNode } from "express-document-sdk";
 import {
     PAGE_LIMIT,
     type Binding,
     type BrandReport,
     type DocState,
     type DocumentSandboxApi,
+    type ElementKind,
     type GeneratedPageInfo,
     type GenerateInput,
     type ImageFill,
@@ -33,9 +34,10 @@ import {
     utf8Bytes
 } from "./nodes";
 
-// Large Document Support: all SDK async work (loadBitmapImage) runs first; page content is only
-// touched synchronously inside visitPages callbacks, and no node reference is kept across an await.
-// The panel drives generation one record per call, so each synchronous block stays short.
+// Large Document Support: page content is only read or changed inside editor.documentRoot.pages.visitPages
+// callbacks, which keep the page active (and edits allowed) for the whole callback, including the awaits
+// that load images. No node reference is kept after a callback returns or at module scope: pages are found
+// again by id (findPage) on every call. The panel drives generation one record per call, so each visit is short.
 
 const { runtime } = addOnSandboxSdk.instance;
 
@@ -63,16 +65,6 @@ function describeError(error: unknown): string {
 
 function isCancel(error: unknown): boolean {
     return (error as { name?: string })?.name === constants.ErrorNames.userCancelled;
-}
-
-/** Runs `fn` on a page with its content active (directly when it is already the current page). */
-async function onPage(page: PageNode, fn: (active: ActivePageNode) => void): Promise<void> {
-    const current = editor.context.currentPage;
-    if (current.id === page.id) {
-        fn(current);
-        return;
-    }
-    await editor.documentRoot.pages.visitPages([page], fn);
 }
 
 function getDocState(masterHint?: string): DocState {
@@ -120,10 +112,10 @@ function getDocState(masterHint?: string): DocState {
 }
 
 async function scanMaster(pageId?: string): Promise<MasterScan> {
-    const page = pageId ? findPage(pageId) : editor.context.currentPage;
+    const page = findPage(pageId ?? editor.context.currentPage.id);
     if (!page) throw new Error("page-missing");
     let elements: MasterScan["elements"] = [];
-    await onPage(page, active => {
+    await editor.documentRoot.pages.visitPages([page], active => {
         elements = describeSlots(fillableSlots(active));
     });
     return {
@@ -146,7 +138,7 @@ async function saveBinding(masterId: string, binding: Binding) {
     const free = quota.sizeInBytes + (existing ? utf8Bytes(existing) + KEY_BINDING.length : 0);
     if (bytes > free || (!existing && quota.numKeys < 1)) return { ok: false, bytes, reason: "too-large" };
     page.addOnData.setItem(KEY_BINDING, json);
-    await onPage(page, active => {
+    await editor.documentRoot.pages.visitPages([page], active => {
         const slots = fillableSlots(active);
         for (const slot of slots) slot.node.addOnData.removeItem(KEY_FIELD);
         for (const field of binding.fields) {
@@ -166,13 +158,16 @@ async function clearBinding(masterId: string) {
     const page = findPage(masterId);
     if (!page) return { ok: false };
     page.addOnData.removeItem(KEY_BINDING);
-    await onPage(page, active => {
+    await editor.documentRoot.pages.visitPages([page], active => {
         for (const slot of fillableSlots(active)) slot.node.addOnData.removeItem(KEY_FIELD);
     });
     return { ok: true };
 }
 
-/** Loads every image before any page content is touched (LDS-safe). */
+/**
+ * Loads every image. loadBitmapImage changes the document, so it is only called from inside a visitPages
+ * callback: that keeps edits allowed across all the awaits (a second call outside one would throw).
+ */
 async function loadBitmaps(images: ImageFill[], notes: string[]): Promise<Map<number, BitmapImage>> {
     const bitmaps = new Map<number, BitmapImage>();
     for (const image of images) {
@@ -250,14 +245,14 @@ function failed(reason: string, pageName = ""): RecordResult {
 
 async function generateRecord(input: GenerateInput): Promise<RecordResult> {
     const notes: string[] = [];
-    const bitmaps = await loadBitmaps(input.images, notes);
     const master = findPage(input.masterId);
     if (!master) return failed("master-missing", input.pageName);
     if (pages().length >= PAGE_LIMIT) return failed("page-limit", input.pageName);
     let pageId = "";
     let outcome: FillOutcome = { status: "flagged", overflow: [] };
     try {
-        await editor.documentRoot.pages.visitPages([master], activeMaster => {
+        await editor.documentRoot.pages.visitPages([master], async activeMaster => {
+            const bitmaps = await loadBitmaps(input.images, notes);
             const page = activeMaster.cloneInPlace();
             pageId = page.id;
             const after = input.afterPageId ? findPage(input.afterPageId) : undefined;
@@ -294,13 +289,13 @@ async function generateRecord(input: GenerateInput): Promise<RecordResult> {
 
 async function updateRecord(input: UpdateInput): Promise<RecordResult> {
     const notes: string[] = [];
-    const bitmaps = await loadBitmaps(input.images, notes);
     const page = findPage(input.pageId);
     if (!page) return failed("page-missing", input.pageName);
     const tag = readRecord(page);
     let outcome: FillOutcome = { status: "flagged", overflow: [] };
     try {
-        await onPage(page, active => {
+        await editor.documentRoot.pages.visitPages([page], async active => {
+            const bitmaps = await loadBitmaps(input.images, notes);
             active.name = input.pageName;
             outcome = fillPage(active, input.texts, input.images, bitmaps, input.minRatio, false, notes);
         });
@@ -327,7 +322,7 @@ async function applyShortened(pageId: string, items: { el: string; i: number; te
     const notes: string[] = [];
     const overflow: OverflowItem[] = [];
     try {
-        await onPage(page, active => {
+        await editor.documentRoot.pages.visitPages([page], active => {
             const slots = fillableSlots(active);
             for (const item of items) {
                 const slot = slotAt(slots, item.i, "text");
@@ -399,6 +394,47 @@ async function goToPage(pageId: string) {
     }
 }
 
+/** Brings one element of the master page into view and selects it, so the user can see which element a field is. */
+async function showElement(pageId: string, elementId: string, index: number, kind: ElementKind) {
+    const page = findPage(pageId);
+    if (!page) return { ok: false };
+    let ok = false;
+    try {
+        await editor.documentRoot.pages.visitPages([page], active => {
+            const slots = fillableSlots(active);
+            const slot = slots.find(s => s.node.id === elementId) ?? slotAt(slots, index, kind);
+            if (!slot) return;
+            // Make the master the current page, select the element, then scroll it into view.
+            const artboard = active.artboards.first;
+            if (artboard) viewport.bringIntoView(artboard);
+            try {
+                editor.context.selection = slot.node;
+            } catch {
+                // Locked elements can't be selected; showing the page is enough.
+            }
+            const selected = editor.context.selection[0];
+            if (selected) viewport.bringIntoView(selected);
+            ok = true;
+        });
+    } catch (error) {
+        console.error("[Manifold] showElement failed", error);
+    }
+    return { ok };
+}
+
+/** Ids of the selected nodes plus a few parent levels (an image may be selected inside its container). */
+async function selectedIds(): Promise<string[]> {
+    const ids = new Set<string>();
+    for (const node of editor.context.selection) {
+        let current: BaseNode | undefined = node;
+        for (let depth = 0; current && depth < 4; depth++) {
+            ids.add(current.id);
+            current = current.parent;
+        }
+    }
+    return [...ids];
+}
+
 const sandboxApi: DocumentSandboxApi = {
     ping: async () => "pong",
     getDocState: async (masterHint?: string) => getDocState(masterHint),
@@ -410,7 +446,9 @@ const sandboxApi: DocumentSandboxApi = {
     applyShortened,
     checkBrand,
     fixTextColors,
-    goToPage
+    goToPage,
+    showElement,
+    selectedIds
 };
 
 runtime.exposeApi(sandboxApi);

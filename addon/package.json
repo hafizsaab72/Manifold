@@ -1,6 +1,6 @@
 {
     "name": "manifold-add-on",
-    "version": "1.0.0",
+    "version": "1.0.3",
     "private": true,
     "description": "Manifold: an Adobe Express add-on that turns one master page into many data-driven pages.",
     "scripts": {

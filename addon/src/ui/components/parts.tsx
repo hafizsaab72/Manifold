@@ -122,7 +122,7 @@ export function ManifoldConsent({ children }: { children: React.ReactNode }) {
                 "Column names, up to five sample values per column, and the text on your master page (for AI mapping suggestions)",
                 "Text that doesn't fit its box, when it needs shortening by AI",
                 "Image links from your data, so images can be loaded into Adobe Express",
-                "Google Sheet links, and Google or HubSpot requests if you connect them",
+                "Google Sheet links you paste, so the published sheet can be read",
                 "Your saved mapping, brand rules and run records (hashes, page IDs and status, no row content)"
             ]}
             retention="Mappings, brand rules and the last five runs per template are stored until you delete them or ask us to. Everything else is processed and not stored. AI requests go to our AI provider (Google Gemini, Anthropic or OpenAI, depending on how the server is set up)."

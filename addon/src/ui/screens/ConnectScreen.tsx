@@ -1,9 +1,8 @@
 import { Button } from "@swc-react/button";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Field, ManifoldConsent, PreviewTable, Section, Stepper } from "../components/parts";
-import { api, ApiError, errorMessage } from "../lib/api";
-import { ConnectError, connectProvider, disconnectProvider, spreadsheetIdFrom, type ConnectionStatus, type Provider, type ProvidersResponse } from "../lib/connectors";
-import { isGoogleSheetUrl, parseCsv, readTextFile, tableFromMatrix, type DataTable } from "../lib/csv";
+import { api, errorMessage } from "../lib/api";
+import { isGoogleSheetUrl, parseCsv, readTextFile, type DataTable } from "../lib/csv";
 import { bindingSummary, fromBinding, validateMapping } from "../lib/mapping";
 import { SAMPLE_CSV, SAMPLE_NAME, SAMPLE_REF } from "../lib/sample";
 import { useAddOn } from "../lib/sdk";
@@ -11,23 +10,11 @@ import { useJob } from "../lib/useJob";
 import { AppShell, JobCancelledNote, JobProgress, StatusBanner } from "../shared";
 import { useStore } from "../state";
 
-type SourceId = "csv" | "sheet-link" | "google" | "hubspot";
+// Google Sheets sign-in and HubSpot were removed from the panel in 1.0.3 (not offered until they are fully
+// supported). A published Google Sheet link needs no sign-in and stays.
+type SourceId = "csv" | "sheet-link";
 
 const MAX_CSV_BYTES = 10 * 1024 * 1024;
-
-interface GoogleFile {
-    id: string;
-    name: string;
-    modified: string;
-}
-
-interface SheetRead {
-    title: string;
-    sheets: string[];
-    sheet: string;
-    columns: string[];
-    rows: string[][];
-}
 
 function SourceOption(props: { id: SourceId; name: string; desc: string; selected: boolean; disabled?: boolean; onSelect: (id: SourceId) => void }) {
     return (
@@ -50,29 +37,26 @@ export function ConnectScreen() {
     const { sandbox } = useAddOn();
     const store = useStore();
     const { data, setData, binding, doc } = store;
-    const [source, setSource] = useState<SourceId>(binding?.source.kind ?? "csv");
-    const [providers, setProviders] = useState<ProvidersResponse | null>(null);
-    const [providersError, setProvidersError] = useState<string | null>(null);
-    const [status, setStatus] = useState<ConnectionStatus | null>(null);
+    const [source, setSource] = useState<SourceId>(binding?.source.kind === "sheet-link" ? "sheet-link" : "csv");
+    const [serverError, setServerError] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [sheetUrl, setSheetUrl] = useState(binding?.source.kind === "sheet-link" ? (binding.source.ref ?? "") : "");
     const fileInput = useRef<HTMLInputElement>(null);
     const job = useJob<DataTable>();
 
-    const loadProviders = useCallback(async () => {
+    /** The published-sheet option needs the Manifold server; CSV upload and the sample work without it. */
+    const checkServer = useCallback(async () => {
         try {
-            setProviders(await api.get<ProvidersResponse>("/v1/oauth/providers"));
-            setProvidersError(null);
-            const s = await api.get<ConnectionStatus>("/v1/oauth/status").catch(() => null);
-            if (s) setStatus(s);
+            await api.get("/health");
+            setServerError(null);
         } catch (e) {
-            setProvidersError(errorMessage(e));
+            setServerError(errorMessage(e));
         }
     }, []);
 
     useEffect(() => {
-        void loadProviders();
-    }, [loadProviders]);
+        void checkServer();
+    }, [checkServer]);
 
     const accept = (table: DataTable) => {
         setData(table);
@@ -122,7 +106,11 @@ export function ConnectScreen() {
         if (kind === "csv" && ref === SAMPLE_REF) useSample();
         else if (kind === "csv") fileInput.current?.click();
         else if (kind === "sheet-link" && ref) loadSheetLink(ref);
-        else setSource(kind);
+        else {
+            // Saved with an older version that offered Google sign-in or HubSpot.
+            setSource("csv");
+            setError("That data source is no longer offered. Export it as a CSV and upload it, or publish the sheet and paste its link.");
+        }
     };
 
     const generatedCount = doc?.generated.length ?? 0;
@@ -152,7 +140,7 @@ export function ConnectScreen() {
 
     return (
         <AppShell
-            onReconnect={() => void loadProviders()}
+            onReconnect={() => void checkServer()}
             footer={
                 <>
                     {binding && data && store.masterId ? (
@@ -197,11 +185,11 @@ export function ConnectScreen() {
                 </div>
             ) : null}
 
-            {providersError ? (
+            {serverError ? (
                 <StatusBanner
                     kind="info"
-                    message="The Manifold server can't be reached, so sheet links, Google Sheets and HubSpot are unavailable. Uploading a CSV and the sample data still work."
-                    onRetry={() => void loadProviders()}
+                    message="The Manifold server can't be reached, so Google Sheet links are unavailable. Uploading a CSV and the sample data still work."
+                    onRetry={() => void checkServer()}
                     retryLabel="Try again"
                 />
             ) : null}
@@ -211,25 +199,9 @@ export function ConnectScreen() {
                     <SourceOption
                         id="sheet-link"
                         name="Google Sheet link"
-                        desc={providersError ? "Needs a connection to the Manifold server." : "A sheet published to the web as CSV. No sign-in."}
+                        desc={serverError ? "Needs a connection to the Manifold server." : "A sheet published to the web as CSV. No sign-in."}
                         selected={source === "sheet-link"}
-                        disabled={Boolean(providersError)}
-                        onSelect={setSource}
-                    />
-                    <SourceOption
-                        id="google"
-                        name="Google Sheets (sign in)"
-                        desc={providers?.google.configured ? "Sign in with Google and pick a spreadsheet." : providersError ? "Needs a connection to the Manifold server." : "Not configured on this server."}
-                        selected={source === "google"}
-                        disabled={!providers?.google.configured}
-                        onSelect={setSource}
-                    />
-                    <SourceOption
-                        id="hubspot"
-                        name="HubSpot CRM"
-                        desc={providers?.hubspot.configured ? "Contacts, companies or deals." : providersError ? "Needs a connection to the Manifold server." : "Not configured on this server."}
-                        selected={source === "hubspot"}
-                        disabled={!providers?.hubspot.configured}
+                        disabled={Boolean(serverError)}
                         onSelect={setSource}
                     />
                 </div>
@@ -266,12 +238,6 @@ export function ConnectScreen() {
                             </Button>
                         </div>
                     ) : null}
-                    {source === "google" && providers ? (
-                        <GoogleSource providers={providers} status={status} setStatus={setStatus} onLoaded={accept} onError={setError} />
-                    ) : null}
-                    {source === "hubspot" && providers ? (
-                        <HubSpotSource providers={providers} status={status} setStatus={setStatus} onLoaded={accept} onError={setError} />
-                    ) : null}
                 </ManifoldConsent>
             )}
 
@@ -291,266 +257,5 @@ export function ConnectScreen() {
                 <p className="muted small">No data yet. Your rows stay in this panel; nothing is uploaded until you continue.</p>
             )}
         </AppShell>
-    );
-}
-
-interface SourceProps {
-    providers: ProvidersResponse;
-    status: ConnectionStatus | null;
-    setStatus: (s: ConnectionStatus) => void;
-    onLoaded: (table: DataTable) => void;
-    onError: (message: string | null) => void;
-}
-
-function useConnect(provider: Provider, props: SourceProps) {
-    const { sdk } = useAddOn();
-    const [busy, setBusy] = useState(false);
-    const connected = props.status?.[provider].connected ?? false;
-    const connect = async () => {
-        setBusy(true);
-        props.onError(null);
-        try {
-            const res = await connectProvider(sdk, provider, props.providers[provider]);
-            props.setStatus({ ...(props.status ?? { google: { connected: false, account: null }, hubspot: { connected: false, account: null } }), [provider]: { connected: true, account: res.account } });
-        } catch (e) {
-            props.onError(e instanceof ConnectError || e instanceof ApiError ? e.message : "Sign-in didn't complete. Please try again.");
-        } finally {
-            setBusy(false);
-        }
-    };
-    const disconnect = async () => {
-        setBusy(true);
-        try {
-            await disconnectProvider(provider);
-            if (props.status) props.setStatus({ ...props.status, [provider]: { connected: false, account: null } });
-        } catch (e) {
-            props.onError(errorMessage(e));
-        } finally {
-            setBusy(false);
-        }
-    };
-    return { connected, busy, connect, disconnect };
-}
-
-function GoogleSource(props: SourceProps) {
-    const { connected, busy, connect, disconnect } = useConnect("google", props);
-    const [files, setFiles] = useState<GoogleFile[] | null>(null);
-    const [chosen, setChosen] = useState("");
-    const [pasted, setPasted] = useState("");
-    const [read, setRead] = useState<SheetRead | null>(null);
-    const [waiting, setWaiting] = useState(false);
-    const job = useJob<SheetRead>();
-    const poll = useRef<number | null>(null);
-
-    const listFiles = useCallback(async () => {
-        try {
-            const res = await api.get<{ files: GoogleFile[] }>("/v1/sources/google/files");
-            setFiles(res.files);
-        } catch (e) {
-            props.onError(errorMessage(e));
-        }
-    }, [props]);
-
-    useEffect(() => {
-        if (connected && files === null) void listFiles();
-    }, [connected, files, listFiles]);
-    useEffect(() => () => {
-        if (poll.current) window.clearInterval(poll.current);
-    }, []);
-
-    const readSheet = (spreadsheet: string, sheet: string | null = null) =>
-        job.run(async signal => {
-            const res = await api.post<SheetRead>("/v1/sources/google/read", { spreadsheet, sheet }, { signal, timeoutMs: 45_000 });
-            setRead(res);
-            props.onLoaded(tableFromMatrix([res.columns, ...res.rows], { kind: "google", name: `${res.title} · ${res.sheet}`.slice(0, 120), ref: JSON.stringify({ id: spreadsheet, sheet: res.sheet }) }));
-            return res;
-        });
-
-    // Google Picker can't run inside the Adobe Express iframe, so it opens in a popup served by the backend.
-    const pick = async () => {
-        props.onError(null);
-        // Open the window during the click: Safari and Firefox block pop-ups opened after an await.
-        const popup = window.open("", "manifold-picker", "width=760,height=620");
-        if (!popup) {
-            props.onError("The spreadsheet picker window was blocked. Allow pop-ups for Adobe Express and try again.");
-            return;
-        }
-        try {
-            const session = await api.post<{ session_id: string; url: string }>("/v1/oauth/google/picker-session", {});
-            popup.location.href = session.url;
-            setWaiting(true);
-            const started = Date.now();
-            if (poll.current) window.clearInterval(poll.current);
-            poll.current = window.setInterval(async () => {
-                if (Date.now() - started > 10 * 60_000) {
-                    if (poll.current) window.clearInterval(poll.current);
-                    setWaiting(false);
-                    return;
-                }
-                const s = await api
-                    .get<{ status: string; file_id: string | null; file_name: string | null }>(`/v1/oauth/google/picker-session/${encodeURIComponent(session.session_id)}`)
-                    .catch(() => null);
-                if (s?.status === "picked" && s.file_id) {
-                    if (poll.current) window.clearInterval(poll.current);
-                    setWaiting(false);
-                    setChosen(s.file_id);
-                    void listFiles();
-                    void readSheet(s.file_id);
-                } else if (s?.status === "expired") {
-                    if (poll.current) window.clearInterval(poll.current);
-                    setWaiting(false);
-                }
-            }, 2000);
-        } catch (e) {
-            popup.close();
-            props.onError(errorMessage(e));
-        }
-    };
-
-    if (!connected) {
-        return (
-            <div className="stack">
-                <p className="muted small">Manifold asks only for access to the spreadsheets you choose (Google Drive “drive.file” access).</p>
-                <Button variant="accent" disabled={busy} onClick={connect}>
-                    Sign in with Google
-                </Button>
-            </div>
-        );
-    }
-    return (
-        <div className="stack">
-            {props.status?.google.account ? <p className="muted small">Connected as {props.status.google.account}.</p> : null}
-            {props.providers.google.picker ? (
-                <Button variant="accent" onClick={pick} disabled={waiting}>
-                    {waiting ? "Waiting for your choice..." : "Pick a spreadsheet"}
-                </Button>
-            ) : null}
-            {files && files.length ? (
-                <Field label="Spreadsheets Manifold can open" htmlFor="g-files">
-                    <select id="g-files" className="select" value={chosen} onChange={e => { setChosen(e.target.value); if (e.target.value) void readSheet(e.target.value); }}>
-                        <option value="">Choose…</option>
-                        {files.map(f => (
-                            <option key={f.id} value={f.id}>
-                                {f.name}
-                            </option>
-                        ))}
-                    </select>
-                </Field>
-            ) : null}
-            <Field label="Or paste the spreadsheet link" htmlFor="g-url" hint="Works for spreadsheets you picked before. Otherwise use Pick a spreadsheet or a published link.">
-                <div className="row">
-                    <input id="g-url" className="input grow" type="url" value={pasted} onChange={e => setPasted(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." />
-                    <Button size="s" variant="secondary" disabled={!spreadsheetIdFrom(pasted)} onClick={() => void readSheet(spreadsheetIdFrom(pasted) ?? "")}>
-                        Open
-                    </Button>
-                </div>
-            </Field>
-            {read && read.sheets.length > 1 ? (
-                <Field label="Sheet tab" htmlFor="g-tab">
-                    <select id="g-tab" className="select" value={read.sheet} onChange={e => void readSheet(chosen || spreadsheetIdFrom(pasted) || "", e.target.value)}>
-                        {read.sheets.map(s => (
-                            <option key={s} value={s}>
-                                {s}
-                            </option>
-                        ))}
-                    </select>
-                </Field>
-            ) : null}
-            {job.status === "running" ? <JobProgress label="Reading the spreadsheet..." progress={null} onCancel={job.cancel} /> : null}
-            {job.status === "error" && job.error ? <StatusBanner kind="error" message={job.error} onDismiss={job.reset} /> : null}
-            <Button size="s" variant="secondary" treatment="outline" disabled={busy} onClick={disconnect}>
-                Disconnect Google
-            </Button>
-        </div>
-    );
-}
-
-const HUBSPOT_OBJECTS = [
-    { id: "contacts", label: "Contacts" },
-    { id: "companies", label: "Companies" },
-    { id: "deals", label: "Deals" }
-];
-
-function HubSpotSource(props: SourceProps) {
-    const { connected, busy, connect, disconnect } = useConnect("hubspot", props);
-    const [object, setObject] = useState("contacts");
-    const [properties, setProperties] = useState<{ name: string; label: string }[] | null>(null);
-    const [selected, setSelected] = useState<string[]>([]);
-    const [limit, setLimit] = useState(98);
-    const job = useJob<boolean>();
-
-    const loadProps = useCallback(
-        async (obj: string) => {
-            setProperties(null);
-            try {
-                const res = await api.get<{ properties: { name: string; label: string }[] }>(`/v1/sources/hubspot/properties?object=${obj}`);
-                setProperties(res.properties);
-                const defaults = obj === "contacts" ? ["firstname", "lastname", "email", "company"] : obj === "companies" ? ["name", "domain", "city", "industry"] : ["dealname", "amount", "dealstage", "closedate"];
-                setSelected(res.properties.map(p => p.name).filter(n => defaults.includes(n)));
-            } catch (e) {
-                props.onError(errorMessage(e));
-            }
-        },
-        [props]
-    );
-
-    useEffect(() => {
-        if (connected) void loadProps(object);
-    }, [connected, object, loadProps]);
-
-    const load = () =>
-        job.run(async signal => {
-            const res = await api.post<{ columns: string[]; rows: string[][] }>("/v1/sources/hubspot/read", { object, properties: selected, limit }, { signal, timeoutMs: 60_000 });
-            const label = HUBSPOT_OBJECTS.find(o => o.id === object)?.label ?? object;
-            props.onLoaded(tableFromMatrix([res.columns, ...res.rows], { kind: "hubspot", name: `HubSpot ${label}`, ref: JSON.stringify({ object, properties: selected, limit }) }));
-            return true;
-        });
-
-    if (!connected) {
-        return (
-            <div className="stack">
-                <p className="muted small">Manifold reads contacts, companies and deals. It never changes your CRM.</p>
-                <Button variant="accent" disabled={busy} onClick={connect}>
-                    Sign in with HubSpot
-                </Button>
-            </div>
-        );
-    }
-    const toggle = (name: string) => setSelected(s => (s.includes(name) ? s.filter(n => n !== name) : s.length >= 30 ? s : [...s, name]));
-    return (
-        <div className="stack">
-            {props.status?.hubspot.account ? <p className="muted small">Connected to {props.status.hubspot.account}.</p> : null}
-            <Field label="Records" htmlFor="hs-object">
-                <select id="hs-object" className="select" value={object} onChange={e => setObject(e.target.value)}>
-                    {HUBSPOT_OBJECTS.map(o => (
-                        <option key={o.id} value={o.id}>
-                            {o.label}
-                        </option>
-                    ))}
-                </select>
-            </Field>
-            <Field label={`Properties (${selected.length} chosen, up to 30)`} htmlFor="hs-props">
-                <div id="hs-props" className="stack" style={{ maxHeight: 180, overflowY: "auto" }}>
-                    {properties === null ? <p className="muted small">Loading properties…</p> : null}
-                    {properties?.map(p => (
-                        <label key={p.name} className="check">
-                            <input type="checkbox" checked={selected.includes(p.name)} onChange={() => toggle(p.name)} />
-                            <span>{p.label}</span>
-                        </label>
-                    ))}
-                </div>
-            </Field>
-            <Field label="How many records" htmlFor="hs-limit" hint="A document holds up to 99 pages, so 98 records fit next to the master.">
-                <input id="hs-limit" className="input input--short" type="number" min={1} max={500} value={limit} onChange={e => setLimit(Math.max(1, Math.min(500, Number(e.target.value) || 1)))} />
-            </Field>
-            <Button variant="accent" disabled={!selected.length || job.status === "running"} onClick={load}>
-                Load records
-            </Button>
-            {job.status === "running" ? <JobProgress label="Reading HubSpot..." progress={null} onCancel={job.cancel} /> : null}
-            {job.status === "error" && job.error ? <StatusBanner kind="error" message={job.error} onDismiss={job.reset} /> : null}
-            <Button size="s" variant="secondary" treatment="outline" disabled={busy} onClick={disconnect}>
-                Disconnect HubSpot
-            </Button>
-        </div>
     );
 }

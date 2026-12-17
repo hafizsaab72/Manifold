@@ -1,3 +1,4 @@
+import { ActionButton } from "@swc-react/action-button";
 import { Button } from "@swc-react/button";
 import { ProgressCircle } from "@swc-react/progress-circle";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,6 +20,7 @@ import {
     type Suggestion
 } from "../lib/mapping";
 import { useAddOn } from "../lib/sdk";
+import { imageThumbnails } from "../lib/thumbnails";
 import { useJob } from "../lib/useJob";
 import { AiNotice, AppShell, EmptyState, JobCancelledNote, JobProgress, StatusBanner } from "../shared";
 import { useStore } from "../state";
@@ -45,7 +47,7 @@ function plural(n: number, one: string, many: string): string {
 }
 
 export function MapScreen() {
-    const { sandbox } = useAddOn();
+    const { sdk, sandbox } = useAddOn();
     const store = useStore();
     const { data, scan, setScan, draft, setDraft, binding, masterId, settings } = store;
     const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -57,6 +59,57 @@ export function MapScreen() {
     const suggestJob = useJob<SuggestResponse>();
     const saveJob = useJob<boolean>();
     const autoSuggested = useRef(false);
+    const [thumbs, setThumbs] = useState<Record<string, string>>({});
+    const [highlight, setHighlight] = useState<string | null>(null);
+    const [findNote, setFindNote] = useState<string | null>(null);
+    const rowRefs = useRef<Record<string, HTMLLIElement | null>>({});
+
+    // Thumbnails make each image field recognisable (IMAGE 1, IMAGE 2 alone are not enough).
+    useEffect(() => {
+        if (!scan) return;
+        let cancelled = false;
+        setThumbs({});
+        void imageThumbnails(sdk, scan.pageId, store.doc?.currentPageId === scan.pageId, scan.elements)
+            .then(result => {
+                if (!cancelled) setThumbs(result);
+            })
+            .catch(() => undefined);
+        return () => {
+            cancelled = true;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [scan, sdk]);
+
+    /** Selects the element on the canvas so the user sees exactly which one a field is. */
+    const showOnPage = async (el: ElementInfo) => {
+        if (!scan) return;
+        setHighlight(el.id);
+        const res = await sandbox.showElement(scan.pageId, el.id, el.index, el.kind).catch(() => ({ ok: false }));
+        setFindNote(res.ok ? null : "Couldn't show that element. It may have been deleted or locked.");
+    };
+
+    /** The reverse: the user selects an element on the canvas and the panel finds its field. */
+    const findSelected = async () => {
+        if (!scan) return;
+        const ids = new Set(await sandbox.selectedIds().catch(() => [] as string[]));
+        const match = scan.elements.find(e => ids.has(e.id));
+        if (!match) {
+            setFindNote("Select a text box or image on the master page in Adobe Express, then choose Find selected again.");
+            return;
+        }
+        setFindNote(null);
+        setHighlight(match.id);
+        const row = rowRefs.current[match.id];
+        row?.scrollIntoView({ block: "center", behavior: "smooth" });
+        row?.querySelector("select")?.focus();
+    };
+
+    const keepImagesUnchanged = () => {
+        if (!draft || !scan) return;
+        const fields = { ...draft.fields };
+        for (const el of scan.elements) if (el.kind === "image") fields[el.id] = "";
+        setDraft({ ...draft, fields });
+    };
 
     const columns: ColumnInfo[] = useMemo(
         () => (data ? data.columns.map(name => ({ name, samples: samplesFor(data, name) })) : []),
@@ -172,7 +225,7 @@ export function MapScreen() {
         return (
             <AppShell title="Map fields" onBack={back}>
                 <Stepper current="map" />
-                <EmptyState title="Load your data first" description="Choose a CSV, a Google Sheet or HubSpot on the first step." action={{ label: "Choose data", onClick: back }} />
+                <EmptyState title="Load your data first" description="Upload a CSV or paste a published Google Sheet link on the first step." action={{ label: "Choose data", onClick: back }} />
             </AppShell>
         );
     }
@@ -243,7 +296,7 @@ export function MapScreen() {
                 {scan && draft && scan.elements.length ? (
                     <>
                         <Section
-                            title={`Elements (${mappedCount} of ${scan.elements.length} filled)`}
+                            title={`Elements (${mappedCount} of ${scan.elements.length} change per page)`}
                             aside={
                                 <Button size="s" variant="secondary" treatment="outline" disabled={suggestJob.status === "running"} onClick={() => void suggest(scan)}>
                                     Suggest again
@@ -251,24 +304,64 @@ export function MapScreen() {
                             }
                         >
                             {aiSource === "ai" ? <AiNotice compact /> : null}
-                            <p className="muted small">Check each pair. Leave an element on “Same on every page” if it shouldn't change.</p>
+                            <p className="muted small">
+                                Check each pair. Choose “Keep unchanged” for anything that should stay the same on every page. Use Show to
+                                see an element on the page, or select one on the page and choose Find selected.
+                            </p>
+                            <div className="row">
+                                <Button size="s" variant="secondary" treatment="outline" onClick={() => void findSelected()}>
+                                    Find selected
+                                </Button>
+                                {scan.elements.some(e => e.kind === "image" && draft.fields[e.id]) ? (
+                                    <Button size="s" variant="secondary" treatment="outline" onClick={keepImagesUnchanged}>
+                                        Keep all images unchanged
+                                    </Button>
+                                ) : null}
+                            </div>
+                            {findNote ? <StatusBanner kind="info" message={findNote} onDismiss={() => setFindNote(null)} /> : null}
                             <ul className="maplist">
                                 {scan.elements.map(el => {
                                     const value = draft.fields[el.id] ?? "";
                                     const options = el.kind === "image" ? [...columns].sort((a, b) => Number(isImageColumn(b)) - Number(isImageColumn(a))) : columns;
+                                    const thumb = thumbs[el.id];
                                     return (
-                                        <li key={el.id} className={`mapitem${value ? " is-mapped" : ""}`}>
+                                        <li
+                                            key={el.id}
+                                            ref={node => {
+                                                rowRefs.current[el.id] = node;
+                                            }}
+                                            className={`mapitem${value ? " is-mapped" : " is-kept"}${highlight === el.id ? " is-highlighted" : ""}`}
+                                        >
                                             <div className="mapitem__head">
-                                                <span className="mapitem__kind">{el.name}</span>
-                                                <span className="mapitem__preview muted" title={el.preview}>
-                                                    {el.preview}
+                                                {el.kind === "image" ? (
+                                                    <button
+                                                        type="button"
+                                                        className="mapitem__thumb"
+                                                        onClick={() => void showOnPage(el)}
+                                                        aria-label={`Show ${el.name} on the page`}
+                                                        title="Show on the page"
+                                                    >
+                                                        {thumb ? <img src={thumb} alt="" draggable={false} /> : <span aria-hidden="true">{el.name.replace("Image ", "")}</span>}
+                                                    </button>
+                                                ) : null}
+                                                <span className="mapitem__label">
+                                                    <span className="mapitem__kind">
+                                                        {el.name}
+                                                        {el.where && el.kind === "text" ? <span className="muted"> · {el.where}</span> : null}
+                                                    </span>
+                                                    <span className="mapitem__preview muted" title={el.preview}>
+                                                        {el.preview}
+                                                    </span>
                                                 </span>
+                                                <ActionButton quiet size="s" onClick={() => void showOnPage(el)} label={`Show ${el.name} on the page`}>
+                                                    Show
+                                                </ActionButton>
                                             </div>
                                             <label className="visually-hidden" htmlFor={`map-${el.id}`}>
                                                 Column for {el.name}
                                             </label>
                                             <select id={`map-${el.id}`} className="select" value={value} onChange={e => setField(el, e.target.value)}>
-                                                <option value="">Same on every page</option>
+                                                <option value="">Keep unchanged (same on every page)</option>
                                                 {el.tokens.length ? <option value={TOKENS_COLUMN}>Fill {el.tokens.map(t => `{{${t}}}`).join(", ")} from matching columns</option> : null}
                                                 {options.map(c => (
                                                     <option key={c.name} value={c.name}>
@@ -277,6 +370,7 @@ export function MapScreen() {
                                                     </option>
                                                 ))}
                                             </select>
+                                            {!value ? <span className="mapitem__why">Kept as on the master page.</span> : null}
                                             {el.issue ? <span className="mapitem__why">{el.issue}</span> : null}
                                             {reasons[el.id] && value && value !== TOKENS_COLUMN ? <span className="mapitem__why">AI: {reasons[el.id]}</span> : null}
                                         </li>

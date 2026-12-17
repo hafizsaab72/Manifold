@@ -3,7 +3,7 @@ import React, { useMemo, useRef, useState } from "react";
 import type { RecordStatus } from "../../models/DocumentSandboxApi";
 import { StatusBadge, Section, Stepper, ManifoldConsent } from "../components/parts";
 import { api, ApiError } from "../lib/api";
-import { parseCsv, readTextFile, tableFromMatrix, type DataTable } from "../lib/csv";
+import { parseCsv, readTextFile, type DataTable } from "../lib/csv";
 import { exportPages, ExportBlockedError, type ExportFormat } from "../lib/exporter";
 import { validateMapping, fromBinding } from "../lib/mapping";
 import { brandPass, refresh, refreshMessage, runRecords } from "../lib/pipeline";
@@ -13,6 +13,7 @@ import { useAddOn } from "../lib/sdk";
 import { useJob } from "../lib/useJob";
 import { AiNotice, AppShell, EmptyState, JobCancelledNote, JobProgress, StatusBanner } from "../shared";
 import { rowsFromDoc, useStore, type ReviewRow, type Run } from "../state";
+import { requestStartOver } from "../components/StartOver";
 
 const ORDER: RecordStatus[] = ["ok", "fitted", "shortened", "flagged"];
 const LABELS: Record<RecordStatus, string> = { ok: "OK", fitted: "Fitted", shortened: "Shortened", flagged: "Flagged" };
@@ -87,14 +88,6 @@ export function ReviewScreen() {
             } else if (source.kind === "sheet-link" && source.ref) {
                 const res = await api.post<{ csv: string }>("/v1/sources/fetch", { url: source.ref }, { signal, timeoutMs: 45_000 });
                 data = parseCsv(res.csv, source);
-            } else if (source.kind === "google" && source.ref) {
-                const ref = JSON.parse(source.ref) as { id: string; sheet: string };
-                const res = await api.post<{ columns: string[]; rows: string[][] }>("/v1/sources/google/read", { spreadsheet: ref.id, sheet: ref.sheet }, { signal, timeoutMs: 45_000 });
-                data = tableFromMatrix([res.columns, ...res.rows], source);
-            } else if (source.kind === "hubspot" && source.ref) {
-                const ref = JSON.parse(source.ref) as { object: string; properties: string[]; limit: number };
-                const res = await api.post<{ columns: string[]; rows: string[][] }>("/v1/sources/hubspot/read", ref, { signal, timeoutMs: 60_000 });
-                data = tableFromMatrix([res.columns, ...res.rows], source);
             } else {
                 throw new ApiError("http", "Upload the updated CSV to refresh.", 400);
             }
@@ -293,6 +286,14 @@ export function ReviewScreen() {
                     {refreshJob.status === "running" ? <JobProgress label={refreshLabel} progress={refreshJob.progress} onCancel={refreshJob.cancel} /> : null}
                     {refreshJob.status === "cancelled" ? <JobCancelledNote onDismiss={refreshJob.reset} message="Refresh cancelled. Pages updated before you cancelled keep their new content; run Refresh again to finish." /> : null}
                     {refreshJob.status === "error" && refreshJob.error ? <StatusBanner kind="error" message={refreshJob.error} onDismiss={refreshJob.reset} /> : null}
+                </Section>
+                <Section title="Start a new batch">
+                    <p className="muted small">
+                        Use a different master page or dataset. The pages above stay in the document as they are.
+                    </p>
+                    <Button size="s" variant="secondary" treatment="outline" disabled={busy} onClick={requestStartOver}>
+                        Start over
+                    </Button>
                 </Section>
                 <p className="muted small">
                     Tip: to remove pages, delete them in Adobe Express. Manifold never deletes pages.

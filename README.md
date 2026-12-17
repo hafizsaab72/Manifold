@@ -2,7 +2,7 @@
 
 One approved design becomes many data-driven pages.
 
-Manifold is an add-on for Adobe Express. The user picks a master page, connects data (CSV upload, a published Google Sheet link, Google Sheets with sign-in, or HubSpot CRM), confirms an AI-suggested column-to-element mapping, and Manifold duplicates the master page once per record and fills its text and images. Long copy is shrunk to a minimum size, optionally shortened by AI, or flagged. Every page is checked against user-defined brand rules, listed in a review screen, exported as one zip (PNG or PDF), and refreshed on demand when the data changes. The mapping is saved with the master page, so reopening the document needs no re-linking.
+Manifold is an add-on for Adobe Express. The user picks a master page, connects data (CSV upload or a published Google Sheet link), confirms an AI-suggested column-to-element mapping (each element has a preview, its position, and Show / Find selected to match it to the canvas), and Manifold duplicates the master page once per record and fills its text and images. Long copy is shrunk to a minimum size, optionally shortened by AI, or flagged. Every page is checked against user-defined brand rules, listed in a review screen, exported as one zip (PNG or PDF), and refreshed on demand when the data changes. The mapping is saved with the master page, so reopening the document needs no re-linking. Start over (or Reset all) begins a fresh workflow at any step without touching generated pages.
 
 - Website and help: https://hafizsaab72.github.io/Manifold/
 - Support: mohammedhaffiz10@gmail.com
@@ -24,8 +24,8 @@ Adobe Express (desktop browser)
       brand.ts  brand checks and colour fixes
 
 Panel ──HTTPS, X-User-Id, CORS──▶ Backend (backend/, FastAPI, Python 3.12)
- ├─ routers/sources.py    published sheet link → CSV, Google Sheets read, HubSpot read, image proxy
- ├─ routers/oauth.py      Google / HubSpot code exchange, encrypted tokens, Google Picker popup page
+ ├─ routers/sources.py    published sheet link → CSV, image proxy (Google Sheets / HubSpot reads: not used by the panel since 1.0.3)
+ ├─ routers/oauth.py      Google / HubSpot sign-in (not used by the panel since 1.0.3, kept for a later version)
  ├─ routers/mapping.py    AI mapping suggestion (heuristic fallback)
  ├─ routers/copy.py       AI copy shortening
  ├─ routers/brand.py      brand profile per user
@@ -34,8 +34,6 @@ Panel ──HTTPS, X-User-Id, CORS──▶ Backend (backend/, FastAPI, Python 3
  ├─ llm.py / safety.py / quota.py
  └─ store.py              SQLite or Postgres (SQLAlchemy)
         │
-        ├──▶ Google Sheets / Drive APIs, Google Picker (popup page only)
-        ├──▶ HubSpot CRM API (read only)
         ├──▶ image hosts and docs.google.com (fetched and passed through, never stored)
         └──▶ AI provider: Anthropic | OpenAI | Gemini | mock
 ```
@@ -43,7 +41,7 @@ Panel ──HTTPS, X-User-Id, CORS──▶ Backend (backend/, FastAPI, Python 3
 ## Repository layout
 
 ```
-addon/        Adobe Express add-on (React + TypeScript + document sandbox, webpack)
+addon/        the add-on for Adobe Express (React + TypeScript + document sandbox, webpack)
   src/ui/       panel: components/App.tsx (screen switcher), screens/, shared/ (AppShell, ConsentGate, ...), lib/
   src/sandbox/  document sandbox: code.ts, fill.ts, brand.ts, nodes.ts
   src/models/   types and pure logic shared by panel and sandbox (fit, color, tokens)
@@ -80,7 +78,7 @@ npm run harness                   # QA harness at http://localhost:5250
 
 Or run the backend in Docker: `docker compose up --build`.
 
-Without Google or HubSpot credentials those two sources show "Not configured on this server." CSV upload, the built-in sample and published sheet links work with no keys at all.
+CSV upload, the built-in sample and published sheet links work with no keys at all. Since 1.0.3 the panel offers only these sources; Google Sheets sign-in and HubSpot were removed from the panel until they are fully supported (the backend routes remain, unused).
 
 ### QA harness
 
@@ -115,7 +113,6 @@ The backend is a standard Docker image (`backend/Dockerfile`, non-root, listens 
 
 - `PUBLIC_BACKEND_URL` to the public https URL of the service (for example `https://<service>.onrender.com`), no trailing slash. It builds the Google Picker popup URL.
 - `ALLOWED_ORIGINS` to the add-on origin (see below).
-- `TOKEN_ENCRYPTION_KEY` and the Google / HubSpot values if you want those sources.
 
 Check `https://<service>.onrender.com/health`.
 
@@ -133,7 +130,11 @@ ALLOWED_ORIGINS=https://<addonId>.wxp.adobe-addons.com
 
 Add `https://localhost:5241` (and `http://localhost:5250` for the harness) only on development backends. Requests from any other origin are rejected by the browser. The Google Picker popup is served by the backend itself, so it needs no CORS entry.
 
-## Token encryption key
+## Google Sheets sign-in and HubSpot (not in the panel since 1.0.3)
+
+The panel no longer offers these sources (Adobe review, December 2026: integrations that are shown must work). The backend code is kept for a later version; the setup below only matters if they are brought back.
+
+### Token encryption key
 
 Google and HubSpot tokens are stored encrypted with Fernet. Generate a key once per deployment:
 
@@ -143,7 +144,7 @@ python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().
 
 Set it as `TOKEN_ENCRYPTION_KEY`. Without a valid key both OAuth connectors report `configured: false`. Changing the key disconnects every user.
 
-## Google Sheets setup (optional)
+### Google Sheets setup
 
 1. In Google Cloud console, create (or pick) a project and enable the **Google Drive API**, **Google Sheets API** and **Google Picker API**.
 2. Configure the OAuth consent screen. Manifold requests only `https://www.googleapis.com/auth/drive.file`, so it sees only files the user picks or opens with it.
@@ -156,7 +157,7 @@ Set it as `TOKEN_ENCRYPTION_KEY`. Without a valid key both OAuth connectors repo
 
 The Google Picker cannot run inside the Adobe Express iframe, so the panel opens `GET /v1/oauth/google/picker?session=...` from the backend in a popup. The popup posts the chosen file back to the backend under a short-lived session ID, and the panel polls for it.
 
-## HubSpot setup (optional)
+### HubSpot setup
 
 1. In a HubSpot developer account, create an app (public app with OAuth).
 2. Redirect URLs: `https://express.adobe.com/static/oauth-redirect.html` and `https://new.express.adobe.com/static/oauth-redirect.html`.
@@ -220,14 +221,10 @@ Upload `addon/dist.zip` in the Adobe Express developer console. Before submittin
 
 | Symptom | Fix |
 | --- | --- |
-| Google or HubSpot sign-in, or the Picker, doesn't open | The browser blocked the popup. Allow pop-ups for Adobe Express. The manifest already allows `allow-popups` and `allow-popups-to-escape-sandbox`. |
-| Picker opens but shows an error | Check `GOOGLE_API_KEY` restrictions (Picker API, referrer = backend origin), the authorized JavaScript origin, and `PUBLIC_BACKEND_URL`. |
 | "That sheet isn't public yet" | Publish the sheet to the web as CSV, or share it as "Anyone with the link". Only docs.google.com / googleusercontent.com links are fetched. |
-| A pasted spreadsheet link fails after Google sign-in | With `drive.file`, Manifold can only open files the user picked. Use **Pick a spreadsheet** or a published link. |
 | Images don't load | The link must be public https to a PNG, JPEG or WebP under `IMAGE_MAX_MB`. Private networks are refused by the image proxy. |
 | Every request fails with a CORS error | `ALLOWED_ORIGINS` doesn't include the panel origin (`https://<addonId>.wxp.adobe-addons.com`, or `https://localhost:5241` when sideloading). |
 | Chrome asks about devices on your local network | Local Network Access prompt when a public page calls a `localhost` backend. Allow it while testing, or point `BACKEND_URL` at a deployed https backend. |
-| "Not configured on this server." | The Google or HubSpot credentials, or `TOKEN_ENCRYPTION_KEY`, are missing or invalid. |
 | The document is full | An Adobe Express document holds 99 pages. Duplicate the master page into a new document, open Manifold there and generate the next records. |
 | Mapping missing after a deploy | The database isn't durable. Add the Render disk or a Postgres `DATABASE_URL`. The copy on the master page still works in that document. |
 

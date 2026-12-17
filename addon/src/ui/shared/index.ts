@@ -1,7 +1,7 @@
 import "./shared.css";
 
 export { AiNotice } from "./AiNotice";
-export { AppShell } from "./AppShell";
+export { AppShell, ShellActionsContext } from "./AppShell";
 export { ConsentGate, useConsent } from "./ConsentGate";
 export { EmptyState } from "./EmptyState";
 export { JobCancelledNote, JobProgress } from "./JobProgress";

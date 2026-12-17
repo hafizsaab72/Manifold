@@ -13,6 +13,27 @@
                 padding: 0;
                 height: 100%;
             }
+            /* Panel text can't be selected, copied or dragged onto the canvas; form fields still can. */
+            html,
+            body,
+            #root {
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-user-drag: none;
+            }
+            img,
+            a,
+            svg {
+                -webkit-user-drag: none;
+                user-drag: none;
+            }
+            input,
+            textarea,
+            select,
+            [contenteditable="true"] {
+                -webkit-user-select: text;
+                user-select: text;
+            }
         </style>
     </head>
     <body>

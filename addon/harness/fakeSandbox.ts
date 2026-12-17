@@ -119,7 +119,8 @@ function describe(p: FakePage): ElementInfo[] {
     return p.els.map((el, index) => {
         if (el.kind === "image") {
             im += 1;
-            return { id: el.id, kind: "image", index, name: `Image ${im}`, preview: `Image slot ${el.width} x ${el.height}`, text: "", tokens: [], boundColumn: el.field, width: el.width, height: el.height };
+            const box = { x: 0.05, y: 0.08, w: 0.9, h: 0.5 };
+            return { id: el.id, kind: "image", index, name: `Image ${im}`, preview: `Top of the page · ${el.width} × ${el.height}`, text: "", tokens: [], boundColumn: el.field, width: el.width, height: el.height, box, artboard: 0, where: "top" };
         }
         t += 1;
         return {
@@ -191,6 +192,9 @@ function result(p: FakePage, status: RecordStatus, overflow: OverflowItem[], not
 function writeRec(p: FakePage, rec: Record<string, unknown>) {
     p.data["mf:rec"] = JSON.stringify(rec);
 }
+
+/** Harness stand-in for the canvas selection (set by showElement). */
+let selection: string[] = [];
 
 export const fakeSandbox: DocumentSandboxApi = {
     ping: async () => "pong",
@@ -327,7 +331,18 @@ export const fakeSandbox: DocumentSandboxApi = {
         doc.current = pageId;
         persist();
         return { ok: true };
-    }
+    },
+
+    showElement: async (pageId, elementId) => {
+        const p = page(pageId);
+        if (!p || !p.els.some(e => e.id === elementId)) return { ok: false };
+        doc.current = pageId;
+        selection = [elementId];
+        persist();
+        return { ok: true };
+    },
+
+    selectedIds: async () => [...selection]
 };
 
 declare global {

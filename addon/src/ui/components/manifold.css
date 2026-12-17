@@ -304,11 +304,47 @@ p {
 .mapitem.is-mapped {
     border-left: 3px solid var(--mf-indigo);
 }
+.mapitem.is-highlighted {
+    box-shadow: 0 0 0 2px var(--mf-indigo);
+}
 .mapitem__head {
     display: flex;
-    gap: 6px;
-    align-items: baseline;
+    gap: 8px;
+    align-items: center;
     min-width: 0;
+}
+.mapitem__label {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.mapitem__thumb {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid var(--app-border);
+    border-radius: 6px;
+    background: var(--app-surface);
+    color: var(--mf-indigo-text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.mapitem__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+.mapitem__thumb:focus-visible {
+    outline: 2px solid var(--mf-indigo);
+    outline-offset: 1px;
 }
 .mapitem__kind {
     flex: none;
@@ -485,4 +521,47 @@ p {
 .segmented button[aria-pressed="true"] {
     background: var(--mf-indigo);
     color: #fff;
+}
+
+/* Header actions (Start over + Help) */
+.shell__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+}
+
+/* Start over confirmation */
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.45);
+}
+.modal__card {
+    width: 100%;
+    max-width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: var(--app-radius);
+    background: var(--spectrum-background-layer-2-color, var(--spectrum-gray-50, #fff));
+    color: inherit;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+}
+.modal__title {
+    margin: 0;
+    font-size: var(--spectrum-font-size-300, 18px);
+}
+.startover__toast {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: 48px;
+    z-index: 15;
 }

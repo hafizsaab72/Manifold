@@ -3,6 +3,8 @@
 // Every method is async from the panel's point of view, because calls cross a runtime boundary.
 // Arguments and return values must be structured-cloneable (plain objects, arrays, strings, numbers, Blobs).
 
+import type { RelBox } from "./geometry";
+
 /** Adobe Express caps a document at 99 pages (master page included). */
 export const PAGE_LIMIT = 99;
 
@@ -33,6 +35,12 @@ export interface ElementInfo {
     height?: number;
     /** Why this element can't be filled, e.g. "Uses a font you don't have access to". */
     issue?: string;
+    /** Where the element sits, as fractions of its artboard (used for thumbnails). */
+    box?: RelBox;
+    /** 0-based artboard the element sits on (pages with scenes have several). */
+    artboard?: number;
+    /** Plain-language position on the page, e.g. "top left". */
+    where?: string;
 }
 
 export interface MasterScan {
@@ -211,6 +219,10 @@ export interface DocumentSandboxApi {
     fixTextColors(pageIds: string[], colors: string[]): Promise<{ fixed: number }>;
     /** Shows a page in the editor. */
     goToPage(pageId: string): Promise<{ ok: boolean }>;
+    /** Shows one element of a page on the canvas and selects it, so the user can see which one it is. */
+    showElement(pageId: string, elementId: string, index: number, kind: ElementKind): Promise<{ ok: boolean }>;
+    /** Ids of the selected nodes and their parents (to find the matching element in the mapping list). */
+    selectedIds(): Promise<string[]>;
 }
 
 /** Column value for a text element whose {{tokens}} are filled from the matching columns. */

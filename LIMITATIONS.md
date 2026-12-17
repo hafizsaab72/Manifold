@@ -28,21 +28,16 @@ What Manifold v1.0.0 does not do, or does differently from the original product 
 **Shipped:** none of these; they are deferred.
 **Why:** the add-on platform has no APIs for team membership, approval workflows, document versions or publishing to external channels. Building them would need a separate account system and publishing integrations outside Adobe Express, which is out of scope for v1. Users export a zip, or use the normal Adobe Express share and download options.
 
-## Google Sheets connector
+## Google Sheets sign-in and HubSpot (removed from the panel in 1.0.3)
 
-- **Picker in a popup.** The Google Picker cannot run inside the add-on iframe (it needs its own top-level origin and Google's scripts), so the backend serves a small Picker page that the panel opens as a popup. A short-lived session ID links the popup to the panel. Popups must be allowed.
-- **drive.file only.** Manifold asks for the non-sensitive `drive.file` scope, so it can open only files the user picked with the Picker (or that the app opened before). The "Spreadsheets Manifold can open" list therefore shows only those files, and pasting the link of a spreadsheet that was never picked fails. The user must use **Pick a spreadsheet** or a published link. The broader `spreadsheets.readonly` scope was avoided because it is a sensitive scope that needs a full Google verification.
-- **OAuth verification.** `drive.file` needs no security assessment, but a production Google OAuth app still needs brand verification of its consent screen. Until verified, Google shows an "unverified app" warning and caps the app at 100 users. Without `GOOGLE_API_KEY` the Picker is hidden.
-
-## HubSpot connector
-
-- Reads contacts, companies and deals only, up to 30 properties and up to 500 records per load. It is read only.
-- The HubSpot app works through OAuth without a marketplace listing; a HubSpot App Marketplace listing is a separate review and has not been done.
+**Planned:** Google Sheets with sign-in (Google Picker, `drive.file` scope) and HubSpot CRM (contacts, companies and deals, read only).
+**Shipped:** not offered in the panel. The backend code for both is kept, but the panel no longer shows or calls it.
+**Why:** a production deployment needs a verified Google OAuth app (brand verification of the consent screen) and a HubSpot app with its own credentials. Without them both options could only show "Not configured on this server", and Adobe's review asked for integrations to work or be removed. They will come back as a later version once the OAuth apps are set up and verified. Until then, a published Google Sheet link (no sign-in) and CSV export from any system cover the same data.
 
 ## Other data connectors
 
-**Planned:** live CRM and product-catalog connectors in general.
-**Shipped:** CSV upload, published Google Sheet links, Google Sheets (sign-in) and HubSpot CRM.
+**Planned:** live CRM and product-catalog connectors in general, including Google Sheets sign-in and HubSpot (see above).
+**Shipped:** CSV upload and published Google Sheet links.
 **Why:** each connector needs its own OAuth app, review and maintenance. Salesforce and product catalogs (for example Shopify) are not built.
 
 ## Copy fitting
@@ -71,6 +66,7 @@ What Manifold v1.0.0 does not do, or does differently from the original product 
 ## Review and navigation
 
 - Clicking a review row moves to that page with `viewport.bringIntoView` inside `visitPages`, which is the documented way to change the current page. It has not been tested in the live editor; if it fails, the panel shows the page number and name to open from the Pages panel.
+- In the mapping list, image previews are cut from one preview rendition of the master page (the stable UI rendition API); per-element renditions are still experimental. Previews are only shown for the first artboard of a page, and rotated elements get an approximate box. **Show** selects the element on the canvas (`editor.context.selection`); **Find selected** maps the canvas selection back to a row.
 - Rendition page IDs are assumed to equal sandbox page IDs; if they don't match, export falls back to matching pages by name, so duplicate page names could export the wrong page.
 
 ## Undo, cancel and deletion
@@ -84,6 +80,17 @@ What Manifold v1.0.0 does not do, or does differently from the original product 
 - Image links must be public https URLs to PNG, JPEG or WebP files up to 8 MB (`IMAGE_MAX_MB`). WebP is converted to PNG in the panel because the Document API accepts PNG and JPEG. Private networks and login-protected links are refused.
 - Images are fetched through the backend image proxy because most hosts don't send CORS headers for the add-on origin.
 - Video and animated GIF slots are not filled. Grid cells are treated as image slots.
+
+## Start over and Reset all
+
+- **Start over** clears the panel (data, scanned master, draft mapping). The mapping saved on the master page stays, so reopening the document still restores it.
+- **Reset all** also removes the saved mapping from the master page and the server, the run records, and the copy-fitting settings. Brand rules are kept, because they belong to the account, not to one workflow.
+- Neither touches generated pages; they stay in the document until the user deletes them.
+
+## Large Document Support
+
+- Every read or change of page content runs inside `editor.documentRoot.pages.visitPages`, including loading images with `loadBitmapImage` (which may only run more than once inside a visitPages callback). No node is kept after a callback or at module scope.
+- The document sandbox bundle (`code.js`) is shipped unminified so Adobe's Large Document Support checker can parse it. The panel bundle stays minified.
 
 ## Platform
 

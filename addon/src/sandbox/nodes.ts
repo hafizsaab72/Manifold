@@ -10,6 +10,7 @@ import type {
     VisualNode
 } from "express-document-sdk";
 import type { ElementInfo, TextLayoutKind } from "../models/DocumentSandboxApi";
+import { positionLabel, relBox, type RelBox } from "../models/geometry";
 import { tokenNames } from "../models/tokens";
 
 // Stable APIs only: allChildren walk (no allDescendants), PageNode metadata, ActivePageNode content.
@@ -46,17 +47,40 @@ export function* walk(root: VisualNode): Generator<Node> {
     }
 }
 
-export function* walkPage(page: ActivePageNode): Generator<{ node: Node; artboard: ArtboardNode }> {
+/**
+ * Walks the content of an active page. Large Document Support: callers pass the ActivePageNode they get
+ * from a visitPages callback (or editor.context.currentPage), never a PageNode, and keep no node after it.
+ */
+export function* walkPage(page: ActivePageNode): Generator<{ node: Node; artboard: ArtboardNode; artboardIndex: number }> {
+    let artboardIndex = 0;
     for (const artboard of page.artboards) {
-        for (const node of walk(artboard)) yield { node, artboard };
+        for (const node of walk(artboard)) yield { node, artboard, artboardIndex };
+        artboardIndex += 1;
     }
 }
 
 export interface Slot {
     node: TextNode | MediaContainerNode | GridCellNode;
     artboard: ArtboardNode;
+    artboardIndex: number;
     kind: "text" | "image";
     index: number;
+}
+
+/** Where a slot sits on its artboard, as fractions of the artboard (rotation is ignored). */
+export function slotBox(slot: Slot): RelBox | undefined {
+    try {
+        const b = slot.node.boundsLocal;
+        const corners = [
+            { x: b.x, y: b.y },
+            { x: b.x + b.width, y: b.y },
+            { x: b.x, y: b.y + b.height },
+            { x: b.x + b.width, y: b.y + b.height }
+        ].map(p => slot.node.localPointInNode(p, slot.artboard));
+        return relBox(corners, slot.artboard.width, slot.artboard.height);
+    } catch {
+        return undefined;
+    }
 }
 
 /**
@@ -66,14 +90,14 @@ export interface Slot {
 export function fillableSlots(page: ActivePageNode): Slot[] {
     const slots: Slot[] = [];
     const models = new Set<string>();
-    for (const { node, artboard } of walkPage(page)) {
+    for (const { node, artboard, artboardIndex } of walkPage(page)) {
         if (isText(node)) {
             const modelId = node.fullContent.id;
             if (models.has(modelId)) continue;
             models.add(modelId);
-            slots.push({ node, artboard, kind: "text", index: slots.length });
+            slots.push({ node, artboard, artboardIndex, kind: "text", index: slots.length });
         } else if (isImageSlot(node)) {
-            slots.push({ node, artboard, kind: "image", index: slots.length });
+            slots.push({ node, artboard, artboardIndex, kind: "image", index: slots.length });
         }
     }
     return slots;
@@ -109,6 +133,9 @@ export function describeSlots(slots: Slot[]): ElementInfo[] {
     let images = 0;
     return slots.map(slot => {
         const boundColumn = slot.node.addOnData.getItem(KEY_FIELD) ?? undefined;
+        const box = slotBox(slot);
+        const where = positionLabel(box);
+        const place = { box, artboard: slot.artboardIndex, where: where || undefined };
         if (slot.kind === "text") {
             const node = slot.node as TextNode;
             const text = node.fullContent.text;
@@ -131,22 +158,25 @@ export function describeSlots(slots: Slot[]): ElementInfo[] {
                 fontSize: maxFontSize(node),
                 width: Math.round(bounds.width),
                 height: Math.round(bounds.height),
-                issue
+                issue,
+                ...place
             } satisfies ElementInfo;
         }
         const bounds = slot.node.boundsLocal;
         images += 1;
+        const size = `${Math.round(bounds.width)} × ${Math.round(bounds.height)}`;
         return {
             id: slot.node.id,
             kind: "image",
             index: slot.index,
             name: `Image ${images}`,
-            preview: `Image slot ${Math.round(bounds.width)} x ${Math.round(bounds.height)}`,
+            preview: where ? `${where[0].toUpperCase()}${where.slice(1)} of the page · ${size}` : `Image · ${size}`,
             text: "",
             tokens: [],
             boundColumn,
             width: Math.round(bounds.width),
-            height: Math.round(bounds.height)
+            height: Math.round(bounds.height),
+            ...place
         } satisfies ElementInfo;
     });
 }

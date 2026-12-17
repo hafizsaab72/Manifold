@@ -84,6 +84,16 @@ interface Store {
     /** True once the server-processing consent is given (set from inside the consent gate). */
     consented: boolean;
     setConsented: (value: boolean) => void;
+    /**
+     * Start over: forget the loaded data, the scanned master and the draft mapping in the panel, so a new
+     * master page or dataset can be used. Pages already generated are never touched.
+     */
+    startOver: () => void;
+    /**
+     * Reset all: Start over, plus remove the saved mapping (master page data and the server copy), the run
+     * history and the generation settings. Pages already generated are never touched.
+     */
+    resetAll: () => Promise<{ ok: boolean }>;
 }
 
 const StoreContext = createContext<Store | null>(null);
@@ -219,6 +229,39 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    const startOver = useCallback(() => {
+        setData(null);
+        setScan(null);
+        setDraft(null);
+        setBinding(null, null);
+        setRows([]);
+        setRun(null);
+        setBindingOrigin(null);
+        hint.current = undefined;
+        setScreen("connect");
+        window.scrollTo?.(0, 0);
+    }, [setBinding]);
+
+    const resetAll = useCallback(async () => {
+        let ok = true;
+        const master = masterId ?? doc?.master?.pageId ?? null;
+        if (master) {
+            const cleared = await sandbox.clearBinding(master).catch(() => ({ ok: false }));
+            ok = ok && cleared.ok;
+            if (docId) {
+                const q = query({ document_id: docId, page_id: master });
+                await api.del(`/v1/bindings${q}`).catch(() => undefined);
+                await api.del(`/v1/runs${q}`).catch(() => undefined);
+            }
+        }
+        const defaults: Settings = { minRatio: DEFAULT_MIN_RATIO, aiShorten: true, brandCheck: true };
+        setSettingsState(defaults);
+        await sdk.instance.clientStorage.removeItem(SETTINGS_KEY).catch(() => undefined);
+        startOver();
+        await refreshDoc();
+        return { ok };
+    }, [masterId, doc, docId, sandbox, sdk, startOver, refreshDoc]);
+
     const value = useMemo<Store>(
         () => ({
             screen,
@@ -249,9 +292,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             setRun,
             bindingOrigin,
             consented,
-            setConsented
+            setConsented,
+            startOver,
+            resetAll
         }),
-        [screen, doc, docId, docError, refreshDoc, data, scan, draft, binding, masterId, setBinding, rows, brand, settings, setSettings, run, bindingOrigin, consented]
+        [screen, doc, docId, docError, refreshDoc, data, scan, draft, binding, masterId, setBinding, rows, brand, settings, setSettings, run, bindingOrigin, consented, startOver, resetAll]
     );
 
     return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

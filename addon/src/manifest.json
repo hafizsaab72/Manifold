@@ -1,7 +1,7 @@
 {
     "testId": "d75e38ee-96fb-490f-8311-5dca404df467",
     "name": "Manifold",
-    "version": "1.0.5",
+    "version": "1.0.7",
     "manifestVersion": 2,
     "requirements": {
         "apps": [

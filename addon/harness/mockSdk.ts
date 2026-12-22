@@ -10,6 +10,7 @@
  *   ?latency=1500          delay (ms) added to createRenditions
  *   ?frame=full            don't constrain the page to the 320px panel width
  *   ?docId=abc             value returned by document.id() (default "harness-document")
+ *   ?premium=content       pages use Premium content and the user is on the free plan (tests the upgrade dialog)
  *   ?fresh=1 / ?pages=95   reset the simulated document / start with extra pages (see fakeSandbox.ts)
  *
  * If the add-on starts using another SDK API or enum, add it here so the harness keeps working.
@@ -19,6 +20,8 @@ import { CONSENT_KEY } from "../src/ui/config";
 import { fakeSandbox } from "./fakeSandbox";
 
 // ---- Enums (runtime values must match the real SDK) ----
+export const Variant = { confirmation: "confirmation", information: "information", warning: "warning", destructive: "destructive", error: "error", input: "input", custom: "custom" };
+export const ButtonType = { primary: "primary", secondary: "secondary", cancel: "cancel", close: "close" };
 export const AppEvent = {
     themechange: "themechange",
     localechange: "localechange",
@@ -112,6 +115,7 @@ function samplePng(): Promise<Blob> {
 }
 
 // ---- Mock SDK object ----
+let premiumUser = false;
 const mock = {
     apiVersion: "harness",
     ready: Promise.resolve(),
@@ -157,7 +161,18 @@ const mock = {
                 return { id: "harness", code: "harness-code", redirectUri: "https://new.express.adobe.com/static/oauth-redirect.html", result: { status: "POPUP_CLOSED", description: "Harness: sign-in is not simulated." } };
             }
         },
+        // window.confirm stands in for the Express dialog: OK = "Upgrade", Cancel = close.
+        showModalDialog: async (options: { title: string; description?: string; buttonLabels?: { secondary?: string } }) => {
+            console.info("[harness] showModalDialog", options.title);
+            const ok = window.confirm(`${options.title}\n\n${options.description ?? ""}\n\nOK = ${options.buttonLabels?.secondary ?? "OK"}`);
+            return { type: "alert", buttonType: ok ? "secondary" : "cancel" };
+        },
+        startPremiumUpgradeIfFreeUser: async () => {
+            premiumUser = true;
+            return true;
+        },
         currentUser: {
+            isPremiumUser: async () => premiumUser,
             identity: async () => ({ userId: params.get("userId") ?? "harness-user", legacyIds: [] as string[] }),
             userId: async () => {
                 throw new Error("currentUser.userId() is deprecated. Use currentUser.identity().");
@@ -174,7 +189,7 @@ const mock = {
                 const blobs = await Promise.all(Array.from({ length: count }, () => samplePng()));
                 return blobs.map((blob, i) => ({ type: "page", blob, title: options.pageIds?.[i] ?? "page" }));
             },
-            getPagesMetadata: async () => [],
+            getPagesMetadata: async () => [{ id: "harness", title: "harness", hasPremiumContent: params.get("premium") === "content" }],
             getSelectedPageIds: async () => [],
             addImage: async (blob: Blob) => {
                 addedImages.push(blob);

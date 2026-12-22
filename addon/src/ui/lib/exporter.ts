@@ -1,6 +1,7 @@
 import { Range, RenditionFormat, RenditionIntent } from "https://new.express.adobe.com/static/add-on-sdk/sdk.js";
 import { zipSync } from "fflate";
 import { chunk, safeFileName } from "./files";
+import { ensurePremiumAllowed, isPremiumContentFailure, PremiumContentError, showPremiumContentDialog } from "./premium";
 import type { AddOnSdk } from "./sdk";
 
 export type ExportFormat = "png" | "pdf";
@@ -33,9 +34,10 @@ export async function exportPages(
     if (!(await doc.exportAllowed())) {
         throw new ExportBlockedError("This document can't be downloaded right now (it may be in review). Ask the owner, then try again.");
     }
+    await ensurePremiumAllowed(sdk, pages);
     // Sandbox page ids are expected to match the UI's page ids; if they don't, match by page name.
     let idFor = (page: { id: string; name: string }) => page.id;
-    const render = async (batch: { id: string; name: string }[]) =>
+    const renderOnce = (batch: { id: string; name: string }[]) =>
         doc.createRenditions(
             {
                 range: Range.specificPages,
@@ -44,6 +46,16 @@ export async function exportPages(
             },
             RenditionIntent.export
         );
+    // Fallback for Premium content added after the check above: same dialog, then one more try.
+    const render = async (batch: { id: string; name: string }[]) => {
+        try {
+            return await renderOnce(batch);
+        } catch (error) {
+            if (!isPremiumContentFailure(error)) throw error;
+            if (!(await showPremiumContentDialog(sdk))) throw new PremiumContentError();
+            return renderOnce(batch);
+        }
+    };
     const files: Record<string, Uint8Array> = {};
     const size = format === "pdf" ? 20 : 5;
     const batches = chunk(pages, size);
@@ -54,7 +66,7 @@ export async function exportPages(
         try {
             renditions = await render(batch);
         } catch (error) {
-            if (b > 0) throw error;
+            if (b > 0 || error instanceof PremiumContentError || isPremiumContentFailure(error)) throw error;
             const meta = await doc.getPagesMetadata({ range: Range.entireDocument });
             const byTitle = new Map(meta.map(m => [m.title, m.id]));
             idFor = page => byTitle.get(page.name) ?? page.id;

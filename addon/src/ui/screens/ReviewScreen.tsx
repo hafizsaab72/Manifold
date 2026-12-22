@@ -5,6 +5,7 @@ import { StatusBadge, Section, Stepper, ManifoldConsent } from "../components/pa
 import { api, ApiError } from "../lib/api";
 import { parseCsv, readTextFile, type DataTable } from "../lib/csv";
 import { exportPages, ExportBlockedError, type ExportFormat } from "../lib/exporter";
+import { PremiumContentError } from "../lib/premium";
 import { validateMapping, fromBinding } from "../lib/mapping";
 import { brandPass, refresh, refreshMessage, runRecords } from "../lib/pipeline";
 import { pagesLeft, type PriorRecord } from "../lib/records";
@@ -69,6 +70,10 @@ export function ReviewScreen() {
                 setNotice({ kind: "success", text: `Downloaded a zip with ${n} ${n === 1 ? "file" : "files"}.` });
                 return n;
             } catch (error) {
+                if (error instanceof PremiumContentError) {
+                    setNotice({ kind: "info", text: error.message });
+                    return 0;
+                }
                 if (error instanceof ExportBlockedError) throw new ApiError("http", error.message, 403);
                 if ((error as Error)?.name === "AbortError") throw new ApiError("aborted", "Cancelled.");
                 throw error instanceof ApiError ? error : new ApiError("http", "Export didn't finish. Please try again.", 500);
